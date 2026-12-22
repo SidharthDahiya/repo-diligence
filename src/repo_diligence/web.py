@@ -82,6 +82,7 @@ class ExampleBriefItem(BaseModel):
     id: str
     label: str
     category: str
+    tone: Literal["red", "green", "neutral"] = "neutral"
     kind: Literal["single", "compare"]
     payload: SingleBriefResponse | CompareBriefResponse
 

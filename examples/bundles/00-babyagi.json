@@ -1,0 +1,350 @@
+{
+  "id": "babyagi",
+  "label": "yoheinakajima/babyagi",
+  "category": "Red Flag · 27/100",
+  "tone": "red",
+  "kind": "single",
+  "payload": {
+    "kind": "single",
+    "evidence": {
+      "schema_version": "1.0.0",
+      "collected_at": "2026-12-22T14:50:57.201971Z",
+      "repo": {
+        "owner": "yoheinakajima",
+        "name": "babyagi",
+        "full_name": "yoheinakajima/babyagi",
+        "html_url": "https://github.com/yoheinakajima/babyagi",
+        "description": null,
+        "homepage": "https://babyagi.org/",
+        "license_spdx": null,
+        "default_branch": "main",
+        "created_at": "2023-04-03T00:40:27Z",
+        "pushed_at": "2026-01-31T05:05:45Z",
+        "stars": 22367,
+        "forks": 2833,
+        "open_issues_count": 29,
+        "size_kb": 2297,
+        "archived": false,
+        "is_fork": false,
+        "topics": [],
+        "age_days": 1359,
+        "days_since_last_push": 325
+      },
+      "rate_limit": {
+        "authenticated": true,
+        "limit": 5000,
+        "remaining": 4918,
+        "reset_at": "2026-12-22T15:04:38Z"
+      },
+      "truncation_warnings": [
+        {
+          "endpoint": "pull_requests",
+          "fetched_items": 200,
+          "pages_fetched": 2,
+          "max_pages": 2,
+          "estimated_total_pages": 3,
+          "reason": "pagination_cap",
+          "message": "Pagination cap reached at 2/2 page(s) of ~3 total pages (200 items fetched). Affected metrics represent a lower bound / recent slice; re-run with higher --max-pages (and GITHUB_TOKEN) for fuller history."
+        },
+        {
+          "endpoint": "issues",
+          "fetched_items": 200,
+          "pages_fetched": 2,
+          "max_pages": 2,
+          "estimated_total_pages": null,
+          "reason": "pagination_cap",
+          "message": "Pagination cap reached at 2/2 page(s) (more pages exist) (200 items fetched). Affected metrics represent a lower bound / recent slice; re-run with higher --max-pages (and GITHUB_TOKEN) for fuller history."
+        }
+      ],
+      "velocity": {
+        "commits_30d": 0,
+        "commits_90d": 0,
+        "commits_30d_truncated": false,
+        "commits_90d_truncated": false,
+        "oldest_commit_fetched_at": null,
+        "observed_commit_span_days": 90.0,
+        "observed_commits_per_day": 0.0,
+        "commit_trend_ratio": null,
+        "commit_trend_label": "dormant",
+        "releases_sampled": 1,
+        "releases_90d": 0,
+        "releases_365d": 0,
+        "latest_release_tag": "v0.1.0",
+        "latest_release_at": null,
+        "median_days_between_releases": null,
+        "uses_tags_fallback": true,
+        "prs_sampled": 200,
+        "prs_merged": 100,
+        "prs_closed_unmerged": 86,
+        "prs_open": 14,
+        "pr_merge_rate": 0.538,
+        "median_pr_merge_hours": 17.3,
+        "issues_sampled": 128,
+        "issues_closed": 113,
+        "issues_open": 15,
+        "issue_close_rate": 0.883,
+        "median_issue_close_hours": 12647.0
+      },
+      "bus_factor": {
+        "human_commits_sampled": 0,
+        "bot_commits_sampled": 0,
+        "bot_commit_share": 0.0,
+        "active_contributors_90d": 0,
+        "active_contributors_is_lower_bound": false,
+        "top_1_contributor_share": null,
+        "top_2_contributor_share": null,
+        "bus_factor_50": 0,
+        "top_contributors": [],
+        "bus_factor_risk": "unknown",
+        "human_prs_sampled": 200,
+        "external_prs_sampled": 199,
+        "external_pr_ratio": 0.995,
+        "external_pr_merged_ratio": 0.99
+      },
+      "hype_substance": {
+        "stars": 22367,
+        "stars_per_active_contributor": null,
+        "stars_per_active_contributor_is_upper_bound": false,
+        "stars_per_90d_commit": null,
+        "stars_per_90d_commit_is_upper_bound": false,
+        "hype_signal": "dormant_viral",
+        "rationale": "22,367 stars paired with only 0 commit(s) and 0 active contributor(s) in the last 90 days indicates stalled or dormant momentum."
+      },
+      "architecture": {
+        "classification": "thin_wrapper_risk",
+        "substance_score": 27,
+        "languages_pct": {
+          "Python": 66.5,
+          "HTML": 19.7,
+          "JavaScript": 11.7,
+          "CSS": 2.1
+        },
+        "total_language_bytes": 366114,
+        "systems_languages_pct": 0.0,
+        "top_level_entries": [
+          ".gitignore",
+          ".replit",
+          "CNAME",
+          "CODE_READINESS_ANALYSIS.md",
+          "MANIFEST.in",
+          "README.md",
+          "babyagi",
+          "examples",
+          "main.py",
+          "poetry.lock",
+          "pyproject.toml",
+          "requirements.txt",
+          "self_build.png",
+          "setup.py"
+        ],
+        "manifests_parsed": [
+          {
+            "path": "pyproject.toml",
+            "kind": "pyproject",
+            "dependencies": [
+              "db",
+              "flask",
+              "setuptools",
+              "werkzeug"
+            ],
+            "dev_dependencies": [],
+            "notes": []
+          },
+          {
+            "path": "requirements.txt",
+            "kind": "requirements",
+            "dependencies": [
+              "cryptography",
+              "flask",
+              "litellm",
+              "openai",
+              "scikit-learn",
+              "sqlalchemy"
+            ],
+            "dev_dependencies": [],
+            "notes": []
+          }
+        ],
+        "llm_sdk_dependencies": [
+          "litellm",
+          "openai"
+        ],
+        "systems_infra_dependencies": [
+          "sqlalchemy"
+        ],
+        "infra_artifacts": [],
+        "has_tests": false,
+        "has_ci": false,
+        "has_docker": false,
+        "has_benchmarks_or_evals": false,
+        "is_monorepo": false,
+        "signals_for_real_infra": [
+          "Core infra/protocol dependencies (sqlalchemy).",
+          "Non-trivial codebase size (366 KB across languages)."
+        ],
+        "signals_for_wrapper_risk": [
+          "No dedicated test directory or test files detected.",
+          "No CI workflow directory (.github/workflows) detected.",
+          "Integrates upstream LLM provider SDKs (litellm, openai); verify defensibility beyond model routing."
+        ]
+      },
+      "failure_modes": [
+        {
+          "number": 421,
+          "title": "Security: Memory poisoning protection for BabyAGI task memory",
+          "html_url": "https://github.com/yoheinakajima/babyagi/issues/421",
+          "created_at": "2026-05-14T16:45:21Z",
+          "updated_at": "2026-07-04T14:05:16Z",
+          "comments": 2,
+          "reactions_total": 0,
+          "labels": [],
+          "is_bug_labeled": false,
+          "priority_score": 10.0,
+          "body_excerpt": "## Feature Request: Memory Security Layer Hi, BabyAGI pioneered the task-driven autonomous agent pattern that inspired an entire generation of AI agent frameworks. As BabyAGI and its derivatives are used in production, the memory/task list is a critical attack surface. **The thr…"
+        },
+        {
+          "number": 400,
+          "title": "404 error when accessing the root URL",
+          "html_url": "https://github.com/yoheinakajima/babyagi/issues/400",
+          "created_at": "2025-01-24T02:25:12Z",
+          "updated_at": "2026-05-13T15:05:00Z",
+          "comments": 1,
+          "reactions_total": 0,
+          "labels": [],
+          "is_bug_labeled": false,
+          "priority_score": 9.0,
+          "body_excerpt": "I encountered a 404 error when trying to access the root URL of the application. Error Message: Not Found The requested URL was not found on the server. If you entered the URL manually please check your spelling and try again. I have verified the route definition in run.py and i…"
+        },
+        {
+          "number": 409,
+          "title": "Community visual identity for BabyAGI at agentavatar.dev",
+          "html_url": "https://github.com/yoheinakajima/babyagi/issues/409",
+          "created_at": "2026-02-24T15:37:43Z",
+          "updated_at": "2026-02-24T15:37:43Z",
+          "comments": 0,
+          "reactions_total": 3,
+          "labels": [],
+          "is_bug_labeled": false,
+          "priority_score": 7.5,
+          "body_excerpt": "Hi! I created a generative visual form for BabyAGI as a community example on **agentavatar.dev** — an open protocol for AI agent visual identity. The form captures BabyAGI's essence as a **minimal three-node loop**: Create → Execute → Prioritize. A bright signal travels the tria…"
+        },
+        {
+          "number": 397,
+          "title": "option to set the model this app uses",
+          "html_url": "https://github.com/yoheinakajima/babyagi/issues/397",
+          "created_at": "2024-12-01T13:52:35Z",
+          "updated_at": "2024-12-23T16:29:22Z",
+          "comments": 6,
+          "reactions_total": 0,
+          "labels": [],
+          "is_bug_labeled": false,
+          "priority_score": 6.0,
+          "body_excerpt": "Is there a reason you hard code different models in different calls to the lite llm's completion function? It would be really nice to be able to pass in an env variable and set the model systemwide. I'm assuming the reason we can't do this is because you need to use the more pow…"
+        },
+        {
+          "number": 415,
+          "title": "Tool: DeFi Token Safety Check for Agent Tasks",
+          "html_url": "https://github.com/yoheinakajima/babyagi/issues/415",
+          "created_at": "2026-04-05T05:59:20Z",
+          "updated_at": "2026-05-07T19:47:41Z",
+          "comments": 4,
+          "reactions_total": 0,
+          "labels": [],
+          "is_bug_labeled": false,
+          "priority_score": 4.0,
+          "body_excerpt": "## Token Safety API for BabyAGI When BabyAGI agents handle crypto/DeFi tasks, they need to verify tokens are safe. ### Simple API call ```python import requests r = requests.get(\"https://cryptogenesis.duckdns.org/scan\", params={\"address\": \"0x...\", \"chain\": \"base\"}) data = r.json…"
+        },
+        {
+          "number": 390,
+          "title": "dashboard not loading",
+          "html_url": "https://github.com/yoheinakajima/babyagi/issues/390",
+          "created_at": "2024-10-02T23:41:09Z",
+          "updated_at": "2024-12-18T06:40:50Z",
+          "comments": 3,
+          "reactions_total": 0,
+          "labels": [],
+          "is_bug_labeled": false,
+          "priority_score": 3.0,
+          "body_excerpt": "babyagi v2's dashboard doesn't seem to load properly, as opening up the page gives a 404 error instead of the dashboard. This was tested on a python 3.11.x windows setup as well as a python 3.10.x ubuntu virtualenv"
+        },
+        {
+          "number": 393,
+          "title": "How do agents communicate? I can contribute to this feature.",
+          "html_url": "https://github.com/yoheinakajima/babyagi/issues/393",
+          "created_at": "2024-10-11T08:22:40Z",
+          "updated_at": "2024-10-17T03:48:36Z",
+          "comments": 2,
+          "reactions_total": 0,
+          "labels": [],
+          "is_bug_labeled": false,
+          "priority_score": 2.0,
+          "body_excerpt": "I have a solid solution using W3C's DID technology, which offers a low-cost and secure way to solve identity authentication and encrypted communication between agents, allowing all agents to connect into a collaborative network. The core part of this idea has already been develo…"
+        },
+        {
+          "number": 392,
+          "title": "Typo in README",
+          "html_url": "https://github.com/yoheinakajima/babyagi/issues/392",
+          "created_at": "2024-10-08T02:20:14Z",
+          "updated_at": "2025-03-28T16:05:40Z",
+          "comments": 2,
+          "reactions_total": 0,
+          "labels": [],
+          "is_bug_labeled": false,
+          "priority_score": 2.0,
+          "body_excerpt": "There is a typo in the \"Caution\" section at the start of the README where it says \"use with cautioun\"."
+        }
+      ],
+      "readme_excerpt": "# BabyAGI\n\n> [!NOTE]\n> The original BabyAGI from March 2023 introduced task planning as a method for developing autonomous agents. This project has been archived and moved to the [babyagi_archive](https://github.com/yoheinakajima/babyagi_archive) repo (September 2024 snapshot).\n\n> [!CAUTION]\n> This is a framework built by Yohei who has never held a job as a developer. The purpose of this repo is to share ideas and spark discussion and for experienced devs to play with. Not meant for production use. Use with cautioun.\n\n---\n\nThis newest BabyAGI is an experimental framework for a self-building autonomous agent. Earlier efforts to expand BabyAGI have made it clear that the optimal way to build a general autonomous agent is to build the simplest thing that can build itself.\n\nCheck out [this introductory X/Twitter thread](https://x.com/yoheinakajima/status/1840678823681282228) for a simple overview.\n\nThe core is a new function framework (**functionz**) for storing, managing, and executing functions from a database. It offers a graph-based structure for tracking imports, dependent functions, and authentication secrets, with automatic loading and comprehensive logging capabilities. Additionally, it comes with a dashboard for managing functions, running updates, and viewing logs.\n\n## Table of Contents\n\n- [Quick Start](#quick-start)\n- [Basic Usage](#basic-usage)\n- [Function Metadata](#function-metadata)\n- [Function Loading](#function-loading)\n- [Key Dependencies](#key-dependencies)\n- [Execution Environment](#execution-environment)\n  - [Log](#log)\n- [Dashboard](#dashboard)\n- [Pre-loaded Functions](#pre-loaded-functions)\n- [Future/Draft Features](#futuredraft-features)\n- [API Reference](#api-reference)\n- [Contributing](#contributing)\n- [License](#license)\n\n## Quick Start\n\nTo quickly check out the dashboard and see how it works:\n\n1. **Install BabyAGI:**\n\n    ```bash\n    pip install babyagi\n    ```\n\n2. **Import BabyAGI and load the dashboard:**\n\n    ```python\n    import babyagi\n\n    if __name__ == \"__main__\":\n        app = babyagi.create_app('/dashboard')\n        app.run(host='0.0.0.0', port=8080)\n    ```\n\n3. **Navigate to the dashboard:**\n\n    Open your browser and go to `http://localhost:8080/dashboard` to access the BabyAGI dashboard.\n    \n## Basic Usage\n\nStart by importing `babyagi` and registering your functions. Here's how to register two functions, where one depends on the other:\n\n```python\nimport babyagi\n\n# Register a simple function\n@babyagi.register_function()\ndef world():\n    return \"world\"\n\n# Register a function that depends on 'world'\n@babyagi.register_function(dependencies=[\"world\"])\ndef hello_world():\n    x = world()\n    return f\"Hello {x}!\"\n\n# Execute the function\nprint(babyagi.hello_world())  # Output: Hello world!\n\nif __name__ == \"__main__\":\n    app = babyagi.create_app('/dashboard')\n    app.run(host='0.0.0.0', port=8080)\n```\n\n## Function Metadata\n\nFunctions can be registered with metadata to enhance their capabilities and manage their relationships. Here's a more comprehensive example of function metadata, showing logical usage of all fields:\n\n```python\nimport babyagi\n\n@babyagi.register_function(\n    imports=[\"math\"],\n    dependencies=[\"circle_area\"],\n    key_dependencies=[\"openai_api_key\"],\n    metadata={\n        \"description\": \"Calculates the volume of a cylinder using the circle_area function.\"\n    }\n)\ndef cylinder_volume(radius, height):\n    import math\n    area = circle_area(radius)\n    return area * height\n```\n\n**Available Metadata Fields:**\n\n- `imports`: List of external libraries the function depends on.\n- `dependencies`: List of other functions this function depends on.\n- `key_dependencies`: List of secret keys required by the function.\n- `metadata[\"description\"]`: A description of what the function does.\n\n## Function Loading\n\nIn addition to using `register_function`, you can use `load_function` to load plugins or draft packs of functions. BabyAGI comes with built-in function packs, or you can load your own packs by pointing to the file path.\n\nYou can find available function packs in `babyagi/functionz/packs`.\n\n**Loading Custom Function Packs:**\n\n```python\nimport babyagi\n\n# Load your custom function pack\nbabyagi.load_functions(\"path/to/your/custom_functions.py\")\n```\n\nThis approach makes function building and management easier by organizing related functions into packs.\n\n## Key Dependencies\n\nYou can store `key_dependencies` directly from your code or manage them via the dashboard.\n\n**Storing Key Dependencies from Code:**\n\n```python\nimport babyagi\n\n# Add a secret key\nbabyagi.add_key_wrapper('openai_api_key', 'your_openai_api_key')\n```\n\n**Adding Key Dependencies via Dashboard:**\n\nNavigate to the dashboard and use the **add_key_wrapper** feature to securely add your secret keys.\n\n## Execution Environment\n\nBabyAGI automatically loads essential function packs and manages their dependencies, ensuring a seamless execution environment. Additionally, it logs all activities, including the relationships between functions, to provide comprehensive tracking of function executions and dependencies.\n\n### Log\n\nBabyAGI implements a comprehensive logging system to track all function executions and their interactions. The logging mechanism ensures that every function call, including its inputs, outputs, execution time, and any errors, is recorded for monitoring and debugging purposes.\n\n**Key Logging Features:**\n\n- **Execution Tracking:** Logs when a function starts and finishes execution, including the function name, arguments, keyword arguments, and execution time.\n  \n- **Error Logging:** Captures and logs any errors that occur during function execution, providing detailed error messages for troubleshooting.\n\n- **Dependency Management:** Automatically resolves and logs dependencies between functions, ensuring that all required functions and libraries are loaded before execution.\n\n- **Trigger Logging:** Logs the execution of triggered functions, detailing which functions were triggered by othe"
+    },
+    "synthesis": {
+      "mode": "gemini",
+      "model_name": "gemini-3.5-flash-lite",
+      "verdict_headline": "Dormant Viral Prototype with Zero Active Maintainers and No Production Guardrails",
+      "executive_verdict": "BabyAGI boasts massive community attention with over 22,000 GitHub stars, but code-first due diligence confirms the repository is completely dormant with zero commits or active contributors in the last 90 days. Architecturally, it is classified as a thin wrapper risk, lacking unit tests, continuous integration workflows, and execution benchmarks. The absence of automated verification and basic production security controls makes this codebase unsuitable for enterprise deployment.",
+      "technical_moat_signals": [
+        "Pioneered the minimal three-node task-driven autonomous agent pattern (Create, Execute, Prioritize).",
+        "Integrates functional graph management via the 'functionz' framework for tracking imports, dependencies, and secrets.",
+        "Non-trivial Python and web-based asset distribution (366 KB codebase across Python, HTML, JS, and CSS)."
+      ],
+      "production_failure_themes": [
+        {
+          "theme": "Routing and Dashboard Availability Failures",
+          "impact": "Users consistently encounter 404 Not Found errors when attempting to access the root URL and web dashboard across multiple operating systems and virtual environments.",
+          "cited_issue_urls": [
+            "https://github.com/yoheinakajima/babyagi/issues/400",
+            "https://github.com/yoheinakajima/babyagi/issues/390"
+          ]
+        },
+        {
+          "theme": "Memory Poisoning and State Security Risks",
+          "impact": "The shared task memory and execution lists represent an unmitigated attack surface for memory poisoning and malicious prompt injections.",
+          "cited_issue_urls": [
+            "https://github.com/yoheinakajima/babyagi/issues/421"
+          ]
+        },
+        {
+          "theme": "Hardcoded Model Dependencies and Configuration Rigidity",
+          "impact": "Upstream LLM provider calls hardcode model bindings across functions, preventing systemwide configuration updates via standard environment variables.",
+          "cited_issue_urls": [
+            "https://github.com/yoheinakajima/babyagi/issues/397"
+          ]
+        }
+      ],
+      "red_flags_and_verification_gates": [
+        "Total maintenance dormancy: 0 commits and 0 active contributors observed over the trailing 90-day window.",
+        "Complete lack of quality assurance infrastructure: zero test files, test directories, or CI/CD pipelines exist in the repository.",
+        "High architectural wrapper risk: relies directly on upstream provider SDKs like litellm and openai without proprietary execution guardrails.",
+        "Founder disclaimer explicitly notes the project was built without professional developer oversight and warns against production use ('use with cautioun')."
+      ],
+      "founder_questions": [
+        "Given that the repository shows zero commits and zero active contributors over the last 90 days, what is the current ownership and maintenance roadmap for babyagi?",
+        "How does the framework prevent memory poisoning and unauthorized task injection in production environments, as highlighted in issue #421?",
+        "Why does the codebase lack a dedicated test suite, CI/CD workflow, and evaluation benchmarks to verify agent execution safety?",
+        "How do you plan to resolve systemic routing failures like the root URL 404 errors reported in issues #400 and #390?",
+        "Can model selections be dynamically overridden via standard environment variables to address the hardcoding limitations noted in issue #397?"
+      ],
+      "citation_warnings": []
+    },
+    "markdown": "# Technical Diligence Brief: `yoheinakajima/babyagi`\n\n**Repository:** https://github.com/yoheinakajima/babyagi  \n**Snapshot:** 22,367 stars · 2,833 forks · 29 open issues · License: `Unspecified` · Collected: `2026-12-22 14:50 UTC`  \n**Synthesis Mode:** Gemini (`gemini-3.5-flash-lite`)\n\n> [!WARNING]\n> **Partial Data / API Truncation Warning:** Some endpoints hit pagination caps or API limits. Affected numbers below are verified lower bounds / recent slices, never treated as complete history:\n> - `pull_requests` (pagination_cap): Pagination cap reached at 2/2 page(s) of ~3 total pages (200 items fetched). Affected metrics represent a lower bound / recent slice; re-run with higher --max-pages (and GITHUB_TOKEN) for fuller history.\n> - `issues` (pagination_cap): Pagination cap reached at 2/2 page(s) (more pages exist) (200 items fetched). Affected metrics represent a lower bound / recent slice; re-run with higher --max-pages (and GITHUB_TOKEN) for fuller history.\n\n## 1. Executive Verdict\n\n**Dormant Viral Prototype with Zero Active Maintainers and No Production Guardrails**\n\nBabyAGI boasts massive community attention with over 22,000 GitHub stars, but code-first due diligence confirms the repository is completely dormant with zero commits or active contributors in the last 90 days. Architecturally, it is classified as a thin wrapper risk, lacking unit tests, continuous integration workflows, and execution benchmarks. The absence of automated verification and basic production security controls makes this codebase unsuitable for enterprise deployment.\n\n**Technical Moat & Architecture Signals:**\n- Pioneered the minimal three-node task-driven autonomous agent pattern (Create, Execute, Prioritize).\n- Integrates functional graph management via the 'functionz' framework for tracking imports, dependencies, and secrets.\n- Non-trivial Python and web-based asset distribution (366 KB codebase across Python, HTML, JS, and CSS).\n- **Core systems/runtime deps:** `sqlalchemy`\n- **Upstream LLM SDK deps:** `litellm`, `openai`\n\n## 2. Verified Engineering Metrics (Stage 1 — Deterministic)\n\n| Dimension | Verified Signal (GitHub REST API) |\n| :--- | :--- |\n| **Commit Velocity** | 0 (30d) / 0 (90d) — dormant |\n| **Release Cadence** | No GitHub Releases; 1 tag(s) sampled (latest: `v0.1.0`) |\n| **PR Velocity** | 53.8% merged \\| median 17.3h (100 merged, 86 closed, 14 open) |\n| **Issue Resolution** | 88.3% closed \\| median 527.0d (113/128 sampled) |\n| **Bus Factor & Concentration** | 0 human commits sampled (bot share: 0.0%) |\n| **External Contributor PRs** | 99.5% of human PRs (99.0% of merged PRs; n=200) |\n| **Hype vs. Substance** | `dormant_viral` — N/A stars/active dev \\| N/A stars/90d commit |\n| **Architecture & Stack** | `thin_wrapper_risk` (27/100) \\| Python 66%, HTML 20%, JavaScript 12% \\| manifests: `pyproject.toml, requirements.txt` |\n\n## 3. Production Failure Modes (Verified Open Issues)\n\n- **Routing and Dashboard Availability Failures:** Users consistently encounter 404 Not Found errors when attempting to access the root URL and web dashboard across multiple operating systems and virtual environments. ([#400](https://github.com/yoheinakajima/babyagi/issues/400), [#390](https://github.com/yoheinakajima/babyagi/issues/390))\n- **Memory Poisoning and State Security Risks:** The shared task memory and execution lists represent an unmitigated attack surface for memory poisoning and malicious prompt injections. ([#421](https://github.com/yoheinakajima/babyagi/issues/421))\n- **Hardcoded Model Dependencies and Configuration Rigidity:** Upstream LLM provider calls hardcode model bindings across functions, preventing systemwide configuration updates via standard environment variables. ([#397](https://github.com/yoheinakajima/babyagi/issues/397))\n\n| Issue | Production Failure / Bug Title | Reactions | Comments | Labels |\n| :--- | :--- | :---: | :---: | :--- |\n| [#421](https://github.com/yoheinakajima/babyagi/issues/421) | Security: Memory poisoning protection for BabyAGI task memory | 0 | 2 | `—` |\n| [#400](https://github.com/yoheinakajima/babyagi/issues/400) | 404 error when accessing the root URL | 0 | 1 | `—` |\n| [#409](https://github.com/yoheinakajima/babyagi/issues/409) | Community visual identity for BabyAGI at agentavatar.dev | 3 | 0 | `—` |\n| [#397](https://github.com/yoheinakajima/babyagi/issues/397) | option to set the model this app uses | 0 | 6 | `—` |\n| [#415](https://github.com/yoheinakajima/babyagi/issues/415) | Tool: DeFi Token Safety Check for Agent Tasks | 0 | 4 | `—` |\n| [#390](https://github.com/yoheinakajima/babyagi/issues/390) | dashboard not loading | 0 | 3 | `—` |\n\n## 4. Red Flags & Claims Requiring Human Verification\n\n- [ ] Total maintenance dormancy: 0 commits and 0 active contributors observed over the trailing 90-day window.\n- [ ] Complete lack of quality assurance infrastructure: zero test files, test directories, or CI/CD pipelines exist in the repository.\n- [ ] High architectural wrapper risk: relies directly on upstream provider SDKs like litellm and openai without proprietary execution guardrails.\n- [ ] Founder disclaimer explicitly notes the project was built without professional developer oversight and warns against production use ('use with cautioun').\n\n## 5. Five Hard Technical Questions to Ask the Founder\n\n1. Given that the repository shows zero commits and zero active contributors over the last 90 days, what is the current ownership and maintenance roadmap for babyagi?\n2. How does the framework prevent memory poisoning and unauthorized task injection in production environments, as highlighted in issue #421?\n3. Why does the codebase lack a dedicated test suite, CI/CD workflow, and evaluation benchmarks to verify agent execution safety?\n4. How do you plan to resolve systemic routing failures like the root URL 404 errors reported in issues #400 and #390?\n5. Can model selections be dynamically overridden via standard environment variables to address the hardcoding limitations noted in issue #397?\n\n---\n*Generated by `repo-diligence` v0.1.0 · Stage 1 metrics deterministically verified via GitHub REST API (authenticated, remaining quota: 4918) · Zero LLM-generated statistics.*\n"
+  }
+}

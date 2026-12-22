@@ -108,9 +108,10 @@ Drop [`SKILL.md`](./SKILL.md) into your coding agent's skills directory (e.g. `.
 
 Inspect real live **Stage 1 + Stage 2 (`gemini-3.5-flash-lite`)** CLI output on GitHub in 15 seconds without cloning:
 
-- [`examples/langfuse-langfuse.md`](./examples/langfuse-langfuse.md) — Enterprise LLM observability & eval platform (`langfuse/langfuse`)
-- [`examples/pydantic-pydantic-ai.md`](./examples/pydantic-pydantic-ai.md) — Typed Python agent framework (`pydantic/pydantic-ai`)
-- [`examples/pydantic-ai-vs-crewai.md`](./examples/pydantic-ai-vs-crewai.md) — Head-to-head comparison (`pydantic/pydantic-ai` vs. `crewAIInc/crewAI`)
+- [`examples/yoheinakajima-babyagi.md`](./examples/yoheinakajima-babyagi.md) — **Red-Flag showcase:** viral dormant wrapper (`22.3k` stars, `0` commits in 90d, `27/100` thin-wrapper risk, no tests/CI)
+- [`examples/langfuse-langfuse.md`](./examples/langfuse-langfuse.md) — **Green-Flag showcase:** Enterprise LLM observability & eval platform (`langfuse/langfuse`, `100/100`)
+- [`examples/pydantic-pydantic-ai.md`](./examples/pydantic-pydantic-ai.md) — **Green-Flag showcase:** Typed Python agent framework (`pydantic/pydantic-ai`, `90/100`)
+- [`examples/pydantic-ai-vs-crewai.md`](./examples/pydantic-ai-vs-crewai.md) — **Head-to-head comparison:** `pydantic/pydantic-ai` vs. `crewAIInc/crewAI`
 
 ### Sample Output Snippet (Live Head-to-Head Comparison)
 

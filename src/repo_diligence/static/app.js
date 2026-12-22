@@ -7,7 +7,41 @@
     examples: [],
     activeExampleId: null,
     currentPayload: null,
+    isSampleView: false,
+    redPickIdx: 0,
+    greenPickIdx: 0,
   };
+
+  // Curated public repos for 1-click live testing across clear red-flag & green-flag profiles.
+  const RANDOM_RED_REPOS = [
+    "yoheinakajima/babyagi",
+    "reworkd/AgentGPT",
+    "AntonOsika/gpt-engineer",
+    "imartinez/privateGPT",
+    "mckaywrigley/chatbot-ui",
+  ];
+
+  const RANDOM_GREEN_REPOS = [
+    "astral-sh/uv",
+    "vllm-project/vllm",
+    "langfuse/langfuse",
+    "pydantic/pydantic-ai",
+    "qdrant/qdrant",
+    "duckdb/duckdb",
+    "ollama/ollama",
+  ];
+
+  const RANDOM_RED_COMPARE_PAIRS = [
+    ["yoheinakajima/babyagi", "pydantic/pydantic-ai"],
+    ["reworkd/AgentGPT", "langfuse/langfuse"],
+    ["AntonOsika/gpt-engineer", "astral-sh/uv"],
+  ];
+
+  const RANDOM_GREEN_COMPARE_PAIRS = [
+    ["pydantic/pydantic-ai", "crewAIInc/crewAI"],
+    ["vllm-project/vllm", "sgl-project/sglang"],
+    ["langfuse/langfuse", "Arize-ai/phoenix"],
+  ];
 
   const LANG_COLORS = [
     "#1A73E8",
@@ -29,6 +63,8 @@
   const els = {
     tabs: Array.from(document.querySelectorAll(".mode-tab")),
     form: document.getElementById("audit-form"),
+    inputOuterLabel: document.getElementById("input-outer-label"),
+    inputFormatHint: document.getElementById("input-format-hint"),
     singleGroup: document.getElementById("single-input-group"),
     compareGroup: document.getElementById("compare-input-group"),
     repoInput: document.getElementById("repo-input"),
@@ -36,6 +72,9 @@
     repoBInput: document.getElementById("repo-b-input"),
     repoError: document.getElementById("repo-input-error"),
     compareError: document.getElementById("compare-input-error"),
+    randomRedBtn: document.getElementById("random-red-btn"),
+    randomGreenBtn: document.getElementById("random-green-btn"),
+    quickFillHint: document.getElementById("quick-fill-hint"),
     geminiKeyInput: document.getElementById("gemini-key-input"),
     maxPagesSelect: document.getElementById("max-pages-select"),
     runSingleBtn: document.getElementById("run-single-btn"),
@@ -185,7 +224,48 @@
     els.repoInput.required = isSingle;
     els.repoAInput.required = !isSingle;
     els.repoBInput.required = !isSingle;
+    if (els.inputOuterLabel) {
+      els.inputOuterLabel.textContent = isSingle
+        ? "Enter a GitHub repository to audit"
+        : "Enter two GitHub repositories to compare";
+      els.inputOuterLabel.setAttribute("for", isSingle ? "repo-input" : "repo-a-input");
+    }
+    if (els.inputFormatHint) {
+      els.inputFormatHint.replaceChildren(
+        isSingle ? "Format: " : "Format: ",
+        el("code", { text: isSingle ? "owner/repo" : "owner/repoA" }),
+        isSingle ? " or full GitHub URL" : " vs. ",
+        isSingle ? null : el("code", { text: "owner/repoB" })
+      );
+    }
+    if (els.quickFillHint) els.quickFillHint.textContent = "";
     clearErrors();
+  }
+
+  function quickFillRandom(tone) {
+    clearErrors();
+    if (state.mode === "single") {
+      const pool = tone === "red" ? RANDOM_RED_REPOS : RANDOM_GREEN_REPOS;
+      const idxKey = tone === "red" ? "redPickIdx" : "greenPickIdx";
+      // Cycle without repeating back-to-back so every click shows a fresh repo.
+      const chosen = pool[state[idxKey] % pool.length];
+      state[idxKey] += 1;
+      els.repoInput.value = chosen;
+      els.repoInput.focus();
+      els.quickFillHint.textContent = `Filled ${chosen} — click Run Audit to test live.`;
+      announce(`Filled input with ${chosen}. Press Run Audit to analyze live.`);
+      return;
+    }
+
+    const pairs = tone === "red" ? RANDOM_RED_COMPARE_PAIRS : RANDOM_GREEN_COMPARE_PAIRS;
+    const idxKey = tone === "red" ? "redPickIdx" : "greenPickIdx";
+    const [a, b] = pairs[state[idxKey] % pairs.length];
+    state[idxKey] += 1;
+    els.repoAInput.value = a;
+    els.repoBInput.value = b;
+    els.repoAInput.focus();
+    els.quickFillHint.textContent = `Filled ${a} vs. ${b} — click Run Audit to compare live.`;
+    announce(`Filled comparison inputs with ${a} and ${b}.`);
   }
 
   function clearErrors() {
@@ -329,19 +409,25 @@
     });
     dlBtn.addEventListener("click", () => downloadEvidenceJson(payload));
 
+    const metaPills = [
+      el("span", {
+        class: `pill ${state.isSampleView ? "pill-watch" : "pill-healthy"}`,
+        text: state.isSampleView ? "Pre-computed Sample" : "Live Audit",
+      }),
+      el("span", {
+        class: `pill ${isGemini ? "pill-accent" : "pill-neutral"}`,
+        text: modeText,
+      }),
+      el("span", {
+        class: "report-timestamp",
+        text: fmtDateUtc(timestampIso),
+      }),
+    ];
+
     return el("div", { class: "report-toolbar" }, [
       el("div", { class: "report-meta-stack" }, [
         titleNode,
-        el("div", { class: "report-meta-group" }, [
-          el("span", {
-            class: `pill ${isGemini ? "pill-accent" : "pill-neutral"}`,
-            text: modeText,
-          }),
-          el("span", {
-            class: "report-timestamp",
-            text: fmtDateUtc(timestampIso),
-          }),
-        ]),
+        el("div", { class: "report-meta-group" }, metaPills),
       ]),
       el("div", { class: "report-actions" }, [copyBtn, dlBtn]),
     ]);
@@ -999,6 +1085,13 @@
     }
 
     for (const item of state.examples) {
+      const tone = item.tone || "neutral";
+      const tagClass =
+        tone === "red"
+          ? "chip-tag chip-tag-red"
+          : tone === "green"
+            ? "chip-tag chip-tag-green"
+            : "chip-tag";
       const btn = el(
         "button",
         {
@@ -1007,25 +1100,25 @@
           dataset: { id: item.id },
         },
         [
+          el("span", { class: `tone-dot tone-dot-${tone}`, "aria-hidden": "true" }),
           el("span", { text: item.label }),
-          el("span", { class: "chip-tag", text: item.category }),
+          el("span", { class: tagClass, text: item.category }),
         ]
       );
-      btn.addEventListener("click", () => selectExample(item));
+      btn.addEventListener("click", () => selectExample(item, { switchMode: true }));
       els.exampleChips.appendChild(btn);
     }
   }
 
-  function selectExample(item) {
+  function selectExample(item, { switchMode = false } = {}) {
     state.activeExampleId = item.id;
+    state.isSampleView = true;
     clearErrors();
-    setMode(item.kind === "compare" ? "compare" : "single");
-    if (item.kind === "compare") {
-      els.repoAInput.value = item.payload.comparison.repo_a.repo.full_name;
-      els.repoBInput.value = item.payload.comparison.repo_b.repo.full_name;
-    } else {
-      els.repoInput.value = item.payload.evidence.repo.full_name;
+    if (switchMode) {
+      setMode(item.kind === "compare" ? "compare" : "single");
     }
+    // Keep the search/audit input clean with its placeholder so visitors never confuse
+    // a pre-computed sample below with their own live query.
     renderExampleChips();
     renderPayload(item.payload);
     announce(`Loaded pre-computed brief for ${item.label}.`);
@@ -1039,7 +1132,7 @@
       state.examples = Array.isArray(data.examples) ? data.examples : [];
       renderExampleChips();
       if (state.examples.length) {
-        selectExample(state.examples[0]);
+        selectExample(state.examples[0], { switchMode: false });
       }
     } catch {
       els.exampleChips.replaceChildren(
@@ -1073,6 +1166,8 @@
       }
 
       state.activeExampleId = null;
+      state.isSampleView = false;
+      if (els.quickFillHint) els.quickFillHint.textContent = "";
       renderExampleChips();
       setLoading(
         true,
@@ -1120,6 +1215,8 @@
     }
 
     state.activeExampleId = null;
+    state.isSampleView = false;
+    if (els.quickFillHint) els.quickFillHint.textContent = "";
     renderExampleChips();
     setLoading(
       true,
@@ -1164,6 +1261,9 @@
     e.preventDefault();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
+
+  els.randomRedBtn?.addEventListener("click", () => quickFillRandom("red"));
+  els.randomGreenBtn?.addEventListener("click", () => quickFillRandom("green"));
 
   els.form.addEventListener("submit", handleFormSubmit);
   document.addEventListener("blur", (e) => syncFieldAria(e.target), true);

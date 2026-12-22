@@ -75,20 +75,29 @@
         </p>
 
         <form id="audit-form" class="audit-form" novalidate>
+          <!-- Explicit visible prompt label OUTSIDE the input box -->
+          <div class="input-label-row">
+            <label for="repo-input" id="input-outer-label" class="input-outer-label">
+              Enter a GitHub repository to audit
+            </label>
+            <span id="input-format-hint" class="input-format-hint">
+              Format: <code>owner/repo</code> or full GitHub URL
+            </span>
+          </div>
+
           <!-- Single Repo Input Pill -->
           <div id="single-input-group" class="input-pill-shell">
             <div class="input-field-wrap">
-              <label for="repo-input" class="visually-hidden">GitHub repository (owner/repo or URL)</label>
               <input
                 id="repo-input"
                 name="repo"
                 type="text"
                 class="pill-input"
-                placeholder="owner/repo or https://github.com/owner/repo"
+                placeholder="Enter GitHub repo (e.g. owner/repo or GitHub URL)"
                 autocomplete="off"
                 spellcheck="false"
                 required
-                pattern="^(https?://(www\.)?github\.com/)?[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/.*)?$"
+                pattern="(https?://(www\.)?github\.com/)?[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+(/.*)?"
                 data-error="repo-input-error"
               >
             </div>
@@ -112,7 +121,7 @@
                 placeholder="First repo (e.g. pydantic/pydantic-ai)"
                 autocomplete="off"
                 spellcheck="false"
-                pattern="^(https?://(www\.)?github\.com/)?[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/.*)?$"
+                pattern="(https?://(www\.)?github\.com/)?[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+(/.*)?"
                 data-error="compare-input-error"
               >
             </div>
@@ -127,7 +136,7 @@
                 placeholder="Second repo (e.g. crewAIInc/crewAI)"
                 autocomplete="off"
                 spellcheck="false"
-                pattern="^(https?://(www\.)?github\.com/)?[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/.*)?$"
+                pattern="(https?://(www\.)?github\.com/)?[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+(/.*)?"
                 data-error="compare-input-error"
               >
             </div>
@@ -137,6 +146,20 @@
           </div>
           <div id="compare-input-error" class="field-error" role="alert">
             Error: Enter two valid GitHub repositories (for example <code>pydantic/pydantic-ai</code> and <code>crewAIInc/crewAI</code>).
+          </div>
+
+          <!-- Quick-Fill Random Red-Flag / Green-Flag Repo Helpers -->
+          <div class="quick-fill-row" aria-label="Quick-fill sample repository into input">
+            <span class="quick-fill-label">Quick-fill input:</span>
+            <button type="button" id="random-red-btn" class="quick-fill-btn quick-fill-red">
+              <span class="tone-dot tone-dot-red" aria-hidden="true"></span>
+              <span>Random Red-Flag Repo</span>
+            </button>
+            <button type="button" id="random-green-btn" class="quick-fill-btn quick-fill-green">
+              <span class="tone-dot tone-dot-green" aria-hidden="true"></span>
+              <span>Random Green-Flag Repo</span>
+            </button>
+            <span id="quick-fill-hint" class="quick-fill-hint" aria-live="polite"></span>
           </div>
 
           <!-- Collapsible BYOK Gemini Disclosure (never stored or logged) -->
@@ -175,7 +198,7 @@
 
         <!-- Pre-loaded Example Chips -->
         <div class="examples-strip" aria-label="Pre-computed live sample briefs">
-          <span class="examples-label">Instant pre-computed briefs:</span>
+          <span class="examples-label">Or view an instant pre-computed brief:</span>
           <div id="example-chips" class="example-chips" role="group" aria-label="Sample repositories">
             <span class="chip-loading">Loading samples&hellip;</span>
           </div>
