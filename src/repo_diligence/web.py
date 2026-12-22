@@ -199,6 +199,13 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=404, detail="Web UI assets not found.")
         return FileResponse(index_path)
 
+    @application.get("/favicon.ico", include_in_schema=False)
+    def serve_favicon() -> FileResponse:
+        icon_path = STATIC_DIR / "favicon.svg"
+        if not icon_path.is_file():
+            raise HTTPException(status_code=404, detail="Favicon not found.")
+        return FileResponse(icon_path, media_type="image/svg+xml")
+
     @application.get("/api/health")
     def api_health() -> dict[str, Any]:
         has_gh_token = bool(os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"))

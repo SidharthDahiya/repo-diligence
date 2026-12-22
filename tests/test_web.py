@@ -27,9 +27,14 @@ def test_index_and_health_include_security_headers() -> None:
 
     resp = client.get("/")
     assert resp.status_code == 200
-    assert "Repo Diligence" in resp.text
+    assert "<title>Repo Diligence</title>" in resp.text
+    assert "/static/favicon.svg" in resp.text
     assert resp.headers["X-Content-Type-Options"] == "nosniff"
     assert resp.headers["X-Frame-Options"] == "DENY"
+
+    fav = client.get("/favicon.ico")
+    assert fav.status_code == 200
+    assert "<svg" in fav.text
 
     health = client.get("/api/health")
     assert health.status_code == 200
