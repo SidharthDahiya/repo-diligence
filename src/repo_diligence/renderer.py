@@ -248,7 +248,9 @@ def render_single_report(
     lines.extend(["## 3. Production Failure Modes (Verified Open Issues)", ""])
     if synthesis.mode == "gemini" and synthesis.production_failure_themes:
         for theme in synthesis.production_failure_themes:
-            url_links = ", ".join(f"[Issue]({u})" for u in theme.cited_issue_urls)
+            url_links = ", ".join(
+                f"[#{u.rstrip('/').split('/')[-1]}]({u})" for u in theme.cited_issue_urls
+            )
             suffix = f" ({url_links})" if url_links else ""
             lines.append(f"- **{theme.theme}:** {theme.impact}{suffix}")
         lines.append("")

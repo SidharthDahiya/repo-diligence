@@ -50,7 +50,7 @@ def test_gemini_synthesis_drops_hallucinated_issue_urls(sample_raw_repo_data) ->
     synthesis = synthesize_single(
         evidence,
         use_llm=True,
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash",
         api_key="test-key",
         genai_client=fake_client,
     )
@@ -84,9 +84,56 @@ def test_gemini_runtime_error_falls_back_cleanly(sample_raw_repo_data) -> None:
         use_llm=True,
         api_key="test-key",
         genai_client=failing_client,
+        sleep_fn=lambda _: None,
     )
     assert synthesis.mode == "deterministic"
     assert any("upstream 503" in w for w in synthesis.citation_warnings)
+
+
+def test_gemini_retries_and_recovers_on_fallback_model(sample_raw_repo_data) -> None:
+    evidence = build_evidence_bundle(sample_raw_repo_data, collected_at=FIXED_NOW)
+    real_url = evidence.failure_modes[0].html_url
+    calls: list[str] = []
+
+    class _FallbackClient:
+        def __init__(self) -> None:
+            self.models = self
+
+        def generate_content(self, **kwargs):
+            mdl = kwargs["model"]
+            calls.append(mdl)
+            if mdl == "gemini-3.5-flash":
+                raise RuntimeError("503 UNAVAILABLE")
+            return SimpleNamespace(
+                text=json.dumps(
+                    {
+                        "verdict_headline": "Recovered on fallback model",
+                        "executive_verdict": "Grounded verdict.",
+                        "technical_moat_signals": ["Rust runtime"],
+                        "production_failure_themes": [
+                            {
+                                "theme": "OOM crash",
+                                "impact": "Flush spike.",
+                                "cited_issue_urls": [real_url],
+                            }
+                        ],
+                        "red_flags_and_verification_gates": ["Verify locally."],
+                        "founder_questions": ["Q1?", "Q2?", "Q3?", "Q4?", "Q5?"],
+                    }
+                )
+            )
+
+    synthesis = synthesize_single(
+        evidence,
+        use_llm=True,
+        model="gemini-3.5-flash",
+        api_key="test-key",
+        genai_client=_FallbackClient(),
+        sleep_fn=lambda _: None,
+    )
+    assert synthesis.mode == "gemini"
+    assert synthesis.model_name == "gemini-3.5-flash-lite"
+    assert "gemini-3.5-flash-lite" in calls
 
 
 def test_deterministic_comparison_synthesis(sample_raw_repo_data) -> None:
@@ -125,7 +172,7 @@ def test_gemini_comparison_synthesis_structured_output(sample_raw_repo_data) -> 
     syn = synthesize_comparison(
         comp,
         use_llm=True,
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash",
         api_key="test-key",
         genai_client=fake_client,
     )

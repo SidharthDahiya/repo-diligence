@@ -83,7 +83,7 @@ Drop [`SKILL.md`](./SKILL.md) into your coding agent's skills directory (e.g. `.
 
 ## Checked-In Live Sample Reports
 
-Inspect real live CLI output on GitHub in 15 seconds without cloning:
+Inspect real live **Stage 1 + Stage 2 (`gemini-3.5-flash-lite`)** CLI output on GitHub in 15 seconds without cloning:
 
 - [`examples/langfuse-langfuse.md`](./examples/langfuse-langfuse.md) — Enterprise LLM observability & eval platform (`langfuse/langfuse`)
 - [`examples/pydantic-pydantic-ai.md`](./examples/pydantic-pydantic-ai.md) — Typed Python agent framework (`pydantic/pydantic-ai`)
@@ -95,15 +95,15 @@ Inspect real live CLI output on GitHub in 15 seconds without cloning:
 | Dimension | `pydantic/pydantic-ai` | `crewAIInc/crewAI` |
 | :--- | :--- | :--- |
 | **Stars / Forks** | 21,867 / 3,559 | 62,134 / 9,616 |
-| **Commit Velocity** | 200+ (90d capped) — ~117.7/day over 2d | 200+ (90d capped) — ~6.8/day over 29d |
-| **PR Velocity** | 96.4% merged | median 11.1h | 57.5% merged | median 3.5h (160 open) |
-| **Issue Resolution** | 12.3% closed | median 3.8h | 18.8% closed | median 36.4d |
-| **Bus Factor** | HIGH — 4+ devs (2d cap) | Top-1 67.7% | HEALTHY — 47+ devs (29d cap) | Top-1 32.0% |
+| **Commit Velocity** | 500+ (90d capped) — ~70.4/day over 7d | 500+ (90d capped) — ~7.1/day over 71d |
+| **PR Velocity** | 94.3% merged | median 1.2d | 56.7% merged | median 4.2h (396 open) |
+| **Issue Resolution** | 23.8% closed | median 2.8d | 16.0% closed | median 36.2d |
+| **Bus Factor** | MODERATE — 5+ devs (7d cap) | Top-1 51.9% | MODERATE — 93+ devs (71d cap) | Top-1 36.5% |
 | **Architecture & Stack** | substantial_application_platform (90/100) | substantial_application_platform (83/100) |
 ```
 
 And live production failure modes surfaced with clickable citations:
-- `pydantic/pydantic-ai` [#19468](https://github.com/pydantic/pydantic-ai/issues/19468): *`BubblewrapWorkspace`: a command that fills `/tmp` can get the host app OOM-killed*
+- `pydantic/pydantic-ai` [#19373](https://github.com/pydantic/pydantic-ai/issues/19373) & [#19468](https://github.com/pydantic/pydantic-ai/issues/19468): *AWS Lambda durability hangs on replay-patch markers; `BubblewrapWorkspace` `/tmp` fill can OOM-kill the host app*
 - `crewAIInc/crewAI` [#5802](https://github.com/crewAIInc/crewAI/issues/5802): *Tool re-execution on task retry has no idempotency guard — duplicate payments, emails, trades (222 comments)*
 - `langfuse/langfuse` [#16077](https://github.com/langfuse/langfuse/issues/16077): *v4 unified Tracing table cannot display trace total cost — root SPAN rows show $0.00 (13 reactions, 28 comments)*
 
@@ -111,8 +111,8 @@ And live production failure modes surfaced with clickable citations:
 
 ## Engineering Choices & Trade-Offs
 
-1. **Strict decoupling of deterministic facts from LLM prose:**
-   The Verified Engineering Metrics table and open issue reference table are **always rendered in Python directly from Stage 1 `evidence.json`**. Even when Gemini synthesis is enabled, the LLM never writes the metrics table, and every `cited_issue_urls` entry emitted by Gemini is checked against a strict deterministic allowlist of Stage 1 GitHub issue URLs (any fabricated URL is stripped and logged).
+1. **Strict decoupling of deterministic facts from LLM prose (with graceful degradation):**
+   The Verified Engineering Metrics table and open issue reference table are **always rendered in Python directly from Stage 1 `evidence.json`**. Even when Gemini synthesis is enabled (`gemini-3.5-flash-lite` default, with bounded retry/backoff on transient `503`/`429` spikes, model fallback, and automatic degradation to deterministic mode if the LLM is unavailable), the LLM never writes the metrics table, and every `cited_issue_urls` entry is checked against a strict deterministic allowlist of Stage 1 GitHub issue URLs (any fabricated URL is stripped and logged).
 2. **Loud truncation over silent completeness:**
    High-velocity enterprise repos regularly exceed 300 commits inside 90 days, and GitHub's recursive git tree API truncates very large monorepos. Rather than silently treating 3 pages of commits as "total 90-day velocity," `GitHubClient` parses RFC 5988 `Link` headers (`rel="next"`, `rel="last"`), emits structured `TruncationWarning` objects, refuses to calculate distorted 30d/90d trend ratios when the 90-day baseline is capped, reports observed commits/day over the actual covered span, and renders a prominent `> [!WARNING]` banner at the top of every brief.
 3. **Quota-conscious raw manifest fetching:**

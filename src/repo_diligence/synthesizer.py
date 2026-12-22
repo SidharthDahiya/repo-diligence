@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -16,7 +17,8 @@ from repo_diligence.models import (
     InvestorSynthesis,
 )
 
-DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+_FALLBACK_MODELS = ("gemini-3.5-flash-lite", "gemini-3.5-flash")
 
 _CLASSIFICATION_LABELS = {
     "deep_systems_infra": "Real Deep-Tech / Systems Infrastructure",
@@ -382,6 +384,56 @@ def _create_genai_client(api_key: str) -> Any:
     return genai.Client(api_key=api_key)
 
 
+def _is_retryable_llm_error(exc: Exception) -> bool:
+    msg = str(exc).upper()
+    return any(tok in msg for tok in ("503", "429", "500", "UNAVAILABLE", "RESOURCE_EXHAUSTED"))
+
+
+def _generate_structured(
+    *,
+    client: Any,
+    model: str,
+    prompt: str,
+    schema: type[BaseModel],
+    max_retries: int = 2,
+    sleep_fn: Any = time.sleep,
+) -> tuple[BaseModel, str]:
+    """Call Gemini structured outputs with bounded retry/backoff and fallback model support."""
+    from google.genai import types
+
+    candidate_models = [model] + [m for m in _FALLBACK_MODELS if m != model]
+    last_exc: Exception | None = None
+
+    for idx, candidate in enumerate(candidate_models):
+        for attempt in range(max_retries + 1):
+            try:
+                response = client.models.generate_content(
+                    model=candidate,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        temperature=0.2,
+                        response_mime_type="application/json",
+                        response_schema=schema,
+                    ),
+                )
+                raw_text = getattr(response, "text", None) or ""
+                return schema.model_validate_json(raw_text), candidate
+            except Exception as exc:
+                last_exc = exc
+                if _is_retryable_llm_error(exc) and attempt < max_retries:
+                    sleep_fn(1.0 * (2**attempt))
+                    continue
+                # If the primary model is unavailable/not-found, try fallback candidate once.
+                if idx < len(candidate_models) - 1 and (
+                    _is_retryable_llm_error(exc) or "404" in str(exc) or "NOT_FOUND" in str(exc)
+                ):
+                    break
+                raise
+
+    assert last_exc is not None
+    raise last_exc
+
+
 def synthesize_single(
     evidence: EvidenceBundle,
     *,
@@ -389,6 +441,7 @@ def synthesize_single(
     model: str = DEFAULT_GEMINI_MODEL,
     api_key: str | None = None,
     genai_client: Any | None = None,
+    sleep_fn: Any = time.sleep,
 ) -> InvestorSynthesis:
     """Run Stage 2 grounded synthesis via Gemini API, with clean deterministic fallback."""
     if not use_llm:
@@ -404,21 +457,17 @@ def synthesize_single(
         )
 
     try:
-        from google.genai import types
-
         client = genai_client or _create_genai_client(resolved_key or "")
         prompt = _build_single_prompt(evidence)
-        response = client.models.generate_content(
+        parsed, used_model = _generate_structured(
+            client=client,
             model=model,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                temperature=0.2,
-                response_mime_type="application/json",
-                response_schema=_GeminiSinglePayload,
-            ),
+            prompt=prompt,
+            schema=_GeminiSinglePayload,
+            sleep_fn=sleep_fn,
         )
-        raw_text = getattr(response, "text", None) or ""
-        payload = _GeminiSinglePayload.model_validate_json(raw_text)
+        assert isinstance(parsed, _GeminiSinglePayload)
+        payload = parsed
     except Exception as exc:
         return synthesize_deterministic(
             evidence,
@@ -450,7 +499,7 @@ def synthesize_single(
 
     return InvestorSynthesis(
         mode="gemini",
-        model_name=model,
+        model_name=used_model,
         verdict_headline=payload.verdict_headline.strip(),
         executive_verdict=payload.executive_verdict.strip(),
         technical_moat_signals=[s.strip() for s in payload.technical_moat_signals if s.strip()][:5],
@@ -630,6 +679,7 @@ def synthesize_comparison(
     model: str = DEFAULT_GEMINI_MODEL,
     api_key: str | None = None,
     genai_client: Any | None = None,
+    sleep_fn: Any = time.sleep,
 ) -> ComparisonSynthesis:
     """Run Stage 2 grounded head-to-head comparison via Gemini API or deterministic fallback."""
     if not use_llm:
@@ -645,8 +695,6 @@ def synthesize_comparison(
         )
 
     try:
-        from google.genai import types
-
         client = genai_client or _create_genai_client(resolved_key or "")
         compact_a = _compact_evidence_for_prompt(comparison.repo_a)
         compact_b = _compact_evidence_for_prompt(comparison.repo_b)
@@ -665,17 +713,15 @@ def synthesize_comparison(
             f"REPO_A_EVIDENCE:\n{json.dumps(compact_a, indent=2)}\n\n"
             f"REPO_B_EVIDENCE:\n{json.dumps(compact_b, indent=2)}\n"
         )
-        response = client.models.generate_content(
+        parsed, used_model = _generate_structured(
+            client=client,
             model=model,
-            contents=prompt,
-            config=types.GenerateContentConfig(
-                temperature=0.2,
-                response_mime_type="application/json",
-                response_schema=_GeminiComparePayload,
-            ),
+            prompt=prompt,
+            schema=_GeminiComparePayload,
+            sleep_fn=sleep_fn,
         )
-        raw_text = getattr(response, "text", None) or ""
-        payload = _GeminiComparePayload.model_validate_json(raw_text)
+        assert isinstance(parsed, _GeminiComparePayload)
+        payload = parsed
     except Exception as exc:
         return synthesize_comparison_deterministic(
             comparison,
@@ -695,7 +741,7 @@ def synthesize_comparison(
 
     return ComparisonSynthesis(
         mode="gemini",
-        model_name=model,
+        model_name=used_model,
         verdict_headline=payload.verdict_headline.strip(),
         executive_verdict=payload.executive_verdict.strip(),
         key_differentials=[d.strip() for d in payload.key_differentials if d.strip()][:5],
