@@ -55,10 +55,28 @@
   const CLASS_LABELS = {
     deep_systems_infra: "Deep Systems Infra",
     substantial_application_platform: "Real Engineering Platform",
-    framework_or_sdk: "Framework / SDK",
+    framework_or_sdk: "Developer Framework / SDK",
     thin_wrapper_risk: "Thin Wrapper Risk",
-    indeterminate: "Indeterminate",
+    indeterminate: "Insufficient Code Signals",
   };
+
+  const BUS_FACTOR_LABELS = {
+    healthy: "Distributed Team",
+    moderate: "Concentrated Team",
+    high: "Key-Person Risk",
+    critical: "Single-Person Risk",
+    unknown: "No Active Maintainers",
+  };
+
+  const HYPE_LABELS = {
+    engineering_heavy: "Substance-Led",
+    balanced: "Balanced Adoption",
+    hype_skewed: "Hype Outpacing Team",
+    dormant_viral: "Viral Hype · Inactive",
+    early_stage: "Early Stage",
+  };
+
+  const CONTRIB_COLORS = ["#1A73E8", "#669DF6", "#DADCE0"];
 
   const els = {
     tabs: Array.from(document.querySelectorAll(".mode-tab")),
@@ -486,6 +504,206 @@
 
   /* ---------------- Single-Repository Brief Renderer ---------------- */
 
+  function paceSummary(vel) {
+    if (!vel.commits_90d) {
+      return {
+        pct: 4,
+        tone: "danger",
+        stat: "0 / 90d",
+        label: "Dormant — no commits in 90 days",
+        kpiVal: "0 / 90d",
+        isDanger: true,
+      };
+    }
+    const perDay = vel.observed_commits_per_day || vel.commits_90d / 90;
+    if (perDay >= 15) {
+      return {
+        pct: 98,
+        tone: "healthy",
+        stat: `~${perDay.toFixed(0)}/day`,
+        label: `Very high velocity (${fmtInt(vel.commits_90d)}+ in ${Math.round(vel.observed_commit_span_days || 90)}d)`,
+        kpiVal: `~${perDay.toFixed(1)}/day`,
+        isDanger: false,
+      };
+    }
+    if (perDay >= 3) {
+      return {
+        pct: 80,
+        tone: "healthy",
+        stat: `~${perDay.toFixed(1)}/day`,
+        label: `Active shipping (${fmtInt(vel.commits_90d)}${vel.commits_90d_truncated ? "+" : ""} recent commits)`,
+        kpiVal: `~${perDay.toFixed(1)}/day`,
+        isDanger: false,
+      };
+    }
+    if (perDay >= 0.5) {
+      return {
+        pct: 52,
+        tone: "accent",
+        stat: `${fmtInt(vel.commits_90d)} / 90d`,
+        label: `Steady pace (~${perDay.toFixed(1)} commits/day)`,
+        kpiVal: `${fmtInt(vel.commits_90d)} / 90d`,
+        isDanger: false,
+      };
+    }
+    return {
+      pct: 22,
+      tone: "watch",
+      stat: `${fmtInt(vel.commits_90d)} / 90d`,
+      label: `Slow pace (${vel.commits_30d} in last 30 days)`,
+      kpiVal: `${fmtInt(vel.commits_90d)} / 90d`,
+      isDanger: false,
+    };
+  }
+
+  function teamResilienceSummary(bf, vel) {
+    if (!bf.active_contributors_90d) {
+      return {
+        pct: 6,
+        tone: "danger",
+        stat: "0 devs",
+        label: "No active human contributors in 90d",
+      };
+    }
+    const devs = `${bf.active_contributors_90d}${bf.active_contributors_is_lower_bound ? "+" : ""}`;
+    const top1Pct = bf.top_1_contributor_share ? `${Math.round(bf.top_1_contributor_share * 100)}%` : "N/A";
+    const span = bf.active_contributors_is_lower_bound && vel.observed_commit_span_days
+      ? `${Math.round(vel.observed_commit_span_days)}d slice`
+      : "90d";
+    const map = {
+      healthy: { pct: 90, tone: "healthy", label: `${devs} devs (${span}) · Top dev writes ${top1Pct}` },
+      moderate: { pct: 58, tone: "watch", label: `${devs} devs (${span}) · Top dev writes ${top1Pct}` },
+      high: { pct: 30, tone: "danger", label: `Key-person risk · 1 dev writes ${top1Pct}` },
+      critical: { pct: 14, tone: "danger", label: `Single-maintainer risk (${top1Pct})` },
+    };
+    const picked = map[bf.bus_factor_risk] || { pct: 40, tone: "watch", label: `${devs} active devs` };
+    return { ...picked, stat: `${devs} devs` };
+  }
+
+  function inferIssueCategory(themeText) {
+    const t = String(themeText || "").toLowerCase();
+    if (/security|poison|vuln|cve|oom|sandbox|permission|auth|guardrail/.test(t)) {
+      return { label: "Security / Safety", cls: "pill-danger" };
+    }
+    if (/cost|token|billing|price/.test(t)) {
+      return { label: "Cost & Accounting", cls: "pill-watch" };
+    }
+    if (/self-host|docker|deploy|pod|startup|404|routing|dashboard|storage|gcs/.test(t)) {
+      return { label: "Deployment & Ops", cls: "pill-watch" };
+    }
+    if (/durab|state|memory|replay|hang|deadlock|retry|idempoten|crash/.test(t)) {
+      return { label: "Reliability & State", cls: "pill-danger" };
+    }
+    return { label: "Runtime / API", cls: "pill-accent" };
+  }
+
+  function groupCapabilities(arch) {
+    const groups = [];
+    const infra = arch.systems_infra_dependencies || [];
+    const llm = arch.llm_sdk_dependencies || [];
+
+    const buckets = [
+      {
+        title: "Observability & Telemetry",
+        match: (d) => /opentelemetry|logfire|prometheus|prom-client/.test(d),
+        chipCls: "dep-chip dep-chip-infra",
+      },
+      {
+        title: "Databases, Storage & Queues",
+        match: (d) => /clickhouse|prisma|drizzle|sql|psycopg|asyncpg|pg|redis|bullmq|celery|kafka|nats|temporal|qdrant|chroma|lancedb|weaviate|faiss|duckdb|polars|pyarrow/.test(d),
+        chipCls: "dep-chip dep-chip-infra",
+      },
+      {
+        title: "Sandboxes, RPC & Runtimes",
+        match: (d) => /e2b|modal|mcp|playwright|docker|kubernetes|grpc|protobuf|tokio|tonic|axum|pyo3|maturin|torch|vllm|triton|onnx|tree-sitter/.test(d),
+        chipCls: "dep-chip dep-chip-infra",
+      },
+    ];
+
+    const used = new Set();
+    for (const b of buckets) {
+      const matched = infra.filter((d) => b.match(d));
+      if (matched.length) {
+        matched.forEach((d) => used.add(d));
+        groups.push({ title: b.title, items: matched.slice(0, 5), extra: Math.max(0, matched.length - 5), chipCls: b.chipCls });
+      }
+    }
+
+    const otherInfra = infra.filter((d) => !used.has(d));
+    if (otherInfra.length) {
+      groups.push({ title: "Core Runtime Libraries", items: otherInfra.slice(0, 5), extra: Math.max(0, otherInfra.length - 5), chipCls: "dep-chip dep-chip-infra" });
+    }
+
+    if (llm.length) {
+      groups.push({ title: "Upstream AI Model APIs", items: llm.slice(0, 6), extra: Math.max(0, llm.length - 6), chipCls: "dep-chip dep-chip-llm" });
+    }
+
+    return groups;
+  }
+
+  function speedTag(hours, fastMax, slowMin) {
+    if (typeof hours !== "number") return "";
+    if (hours <= fastMax) return " (Fast)";
+    if (hours >= slowMin) return " (Slow)";
+    return " (Moderate)";
+  }
+
+  function renderHealthScorecard(ev) {
+    const arch = ev.architecture;
+    const vel = ev.velocity;
+    const bf = ev.bus_factor;
+
+    const archTone =
+      arch.substance_score >= 70 ? "healthy" : arch.substance_score >= 45 ? "watch" : "danger";
+    const pace = paceSummary(vel);
+    const team = teamResilienceSummary(bf, vel);
+
+    const makeMeter = (name, stat, pct, tone, caption) =>
+      el("div", { class: "meter-card" }, [
+        el("div", { class: "meter-top" }, [
+          el("span", { class: "meter-name", text: name }),
+          el("span", { class: "meter-stat", text: stat }),
+        ]),
+        el("div", { class: "meter-track", "aria-hidden": "true" }, [
+          el("div", {
+            class: `meter-fill meter-fill-${tone}`,
+            style: `width: ${Math.max(4, Math.min(100, pct))}%;`,
+          }),
+        ]),
+        el("span", { class: "meter-caption", text: caption }),
+      ]);
+
+    const checks = [
+      ["Automated Tests", arch.has_tests],
+      ["CI Pipeline", arch.has_ci],
+      ["Docker / Self-Host", arch.has_docker],
+      ["Benchmarks / Evals", arch.has_benchmarks_or_evals],
+    ];
+
+    return el("div", { class: "health-scorecard" }, [
+      el("div", { class: "meter-grid" }, [
+        makeMeter(
+          "Tech Depth",
+          `${arch.substance_score}/100`,
+          arch.substance_score,
+          archTone,
+          CLASS_LABELS[arch.classification] || arch.classification
+        ),
+        makeMeter("Shipping Pace", pace.stat, pace.pct, pace.tone, pace.label),
+        makeMeter("Team Depth", team.stat, team.pct, team.tone, team.label),
+      ]),
+      el("div", { class: "readiness-strip", "aria-label": "Production readiness checks" }, [
+        el("span", { class: "readiness-label", text: "Hygiene:" }),
+        ...checks.map(([label, ok]) =>
+          el("span", {
+            class: `readiness-pill ${ok ? "readiness-pass" : "readiness-miss"}`,
+            text: `${ok ? "✓" : "✗"} ${label}`,
+          })
+        ),
+      ]),
+    ]);
+  }
+
   function renderSingleBrief(payload) {
     const ev = payload.evidence;
     const syn = payload.synthesis;
@@ -494,6 +712,7 @@
     const bf = ev.bus_factor;
     const hype = ev.hype_substance;
     const arch = ev.architecture;
+    const pace = paceSummary(vel);
 
     const root = document.createDocumentFragment();
 
@@ -507,8 +726,11 @@
       )
     );
 
-    // 2. Executive Verdict Banner
+    // 2. Tight Executive Verdict Banner + 3-Bar Visual Scorecard
     const classLabel = CLASS_LABELS[arch.classification] || arch.classification;
+    const bfLabel = BUS_FACTOR_LABELS[bf.bus_factor_risk] || bf.bus_factor_risk;
+    const hypeLabel = HYPE_LABELS[hype.hype_signal] || hype.hype_signal;
+
     const bannerChildren = [
       el("div", { class: "verdict-badges" }, [
         el("span", {
@@ -516,16 +738,12 @@
           text: classLabel,
         }),
         el("span", {
-          class: "pill pill-neutral pill-mono",
-          text: `Substance ${arch.substance_score}/100`,
+          class: `pill ${pillClassForHype(hype.hype_signal)}`,
+          text: hypeLabel,
         }),
         el("span", {
           class: `pill ${pillClassForBusFactor(bf.bus_factor_risk)}`,
-          text: `Bus Factor: ${bf.bus_factor_risk.toUpperCase()}`,
-        }),
-        el("span", {
-          class: `pill ${pillClassForHype(hype.hype_signal)}`,
-          text: hype.hype_signal.replace(/_/g, " "),
+          text: bfLabel,
         }),
         el("span", {
           class: "pill pill-neutral pill-mono",
@@ -534,97 +752,100 @@
       ]),
       el("h2", { class: "verdict-headline", text: syn.verdict_headline }),
       el("p", { class: "verdict-thesis" }, [stripSimpleMarkdownBold(syn.executive_verdict)]),
+      renderHealthScorecard(ev),
     ];
-
-    if (syn.technical_moat_signals && syn.technical_moat_signals.length) {
-      bannerChildren.push(
-        el(
-          "ul",
-          { class: "moat-list" },
-          syn.technical_moat_signals.map((s) => el("li", {}, [stripSimpleMarkdownBold(s)]))
-        )
-      );
-    }
-
-    if (repo.description) {
-      bannerChildren.push(el("p", { class: "repo-description", text: repo.description }));
-    }
 
     const truncCallout = renderTruncationCallout(ev.truncation_warnings);
     if (truncCallout) bannerChildren.push(truncCallout);
 
     root.appendChild(el("section", { class: "verdict-banner" }, bannerChildren));
 
-    // 3. 4-Card Verified KPI Row (strictly deterministic Stage 1 numbers)
-    const commitsPrimary = `${fmtInt(vel.commits_90d)}${vel.commits_90d_truncated ? "+" : ""}`;
-    const commitsSub =
-      vel.commits_90d_truncated && vel.observed_commit_span_days
-        ? `~${vel.observed_commits_per_day}/day over ${vel.observed_commit_span_days.toFixed(0)}d capped window · ${vel.releases_90d} releases (90d)`
-        : `${fmtInt(vel.commits_30d)} in 30d (${vel.commit_trend_label.replace(/_/g, " ")}) · ${vel.releases_90d} releases (90d)`;
+    // 3. 4-Card Verified KPI Row (human-first plain English + deterministic numbers)
+    const commitsSub = !vel.commits_90d
+      ? "Inactive repository · no recent releases"
+      : vel.commits_90d_truncated && vel.observed_commit_span_days
+        ? `${fmtInt(vel.commits_90d)}+ commits in ${Math.round(vel.observed_commit_span_days)}d · ${vel.releases_90d} releases (90d)`
+        : `${fmtInt(vel.commits_30d)} in last 30d · ${vel.releases_90d} releases (90d)`;
 
-    const top1Name = bf.top_contributors?.[0]?.login ? `@${bf.top_contributors[0].login}` : "N/A";
+    const top1Name = bf.top_contributors?.[0]?.login ? `@${bf.top_contributors[0].login}` : null;
+    const top1KpiVal = bf.active_contributors_90d ? fmtPct(bf.top_1_contributor_share, 0) : "0 active";
+    const top1Sub = top1Name
+      ? `${top1Name} writes ${fmtPct(bf.top_1_contributor_share, 0)} of code · Top 2 write ${fmtPct(bf.top_2_contributor_share, 0)}`
+      : "No active human commits sampled in last 90 days";
+
     const devPrimary = `${fmtInt(bf.active_contributors_90d)}${bf.active_contributors_is_lower_bound ? "+" : ""}`;
     const devWindow =
       bf.active_contributors_is_lower_bound && vel.observed_commit_span_days
-        ? `${vel.observed_commit_span_days.toFixed(0)}d capped slice`
-        : "90-day window";
+        ? `${Math.round(vel.observed_commit_span_days)}d slice`
+        : "last 90d";
 
     root.appendChild(
       el("section", { class: "kpi-grid", "aria-label": "Verified engineering KPIs" }, [
         el("div", { class: "kpi-card" }, [
-          el("span", { class: "kpi-label", text: "90d Commits" }),
+          el("span", { class: "kpi-label", text: "Shipping Pace" }),
           el("div", { class: "kpi-value-row" }, [
-            el("span", { class: "kpi-value", text: commitsPrimary }),
+            el("span", {
+              class: `kpi-value${pace.isDanger ? " kpi-value-danger" : ""}`,
+              text: pace.kpiVal,
+            }),
           ]),
           el("span", { class: "kpi-sub", text: commitsSub }),
         ]),
         el("div", { class: "kpi-card" }, [
-          el("span", { class: "kpi-label", text: "Bus Factor · Top-1 Share" }),
+          el("span", { class: "kpi-label", text: "Top Engineer Share" }),
           el("div", { class: "kpi-value-row" }, [
-            el("span", { class: "kpi-value", text: fmtPct(bf.top_1_contributor_share) }),
+            el("span", {
+              class: `kpi-value${!bf.active_contributors_90d ? " kpi-value-danger" : ""}`,
+              text: top1KpiVal,
+            }),
             el("span", {
               class: `pill ${pillClassForBusFactor(bf.bus_factor_risk)}`,
-              text: bf.bus_factor_risk,
+              text: bfLabel,
+            }),
+          ]),
+          el("span", { class: "kpi-sub", text: top1Sub }),
+        ]),
+        el("div", { class: "kpi-card" }, [
+          el("span", { class: "kpi-label", text: "Active Engineers" }),
+          el("div", { class: "kpi-value-row" }, [
+            el("span", {
+              class: `kpi-value${!bf.active_contributors_90d ? " kpi-value-danger" : ""}`,
+              text: devPrimary,
             }),
           ]),
           el("span", {
             class: "kpi-sub",
-            text: `${top1Name} · Top-2 ${fmtPct(bf.top_2_contributor_share)} · BF50=${bf.bus_factor_50}`,
+            text: `${devWindow} · External PRs ${fmtPct(bf.external_pr_ratio, 0)} (${fmtPct(bf.external_pr_merged_ratio, 0)} merged)`,
           }),
         ]),
         el("div", { class: "kpi-card" }, [
-          el("span", { class: "kpi-label", text: "Active Contributors (90d)" }),
+          el("span", { class: "kpi-label", text: "Tech Substance Score" }),
           el("div", { class: "kpi-value-row" }, [
-            el("span", { class: "kpi-value", text: devPrimary }),
+            el("span", {
+              class: `kpi-value${arch.substance_score < 45 ? " kpi-value-danger" : ""}`,
+              text: `${arch.substance_score}/100`,
+            }),
           ]),
           el("span", {
             class: "kpi-sub",
-            text: `${devWindow} · External PRs ${fmtPct(bf.external_pr_ratio)} (${fmtPct(bf.external_pr_merged_ratio)} merged)`,
-          }),
-        ]),
-        el("div", { class: "kpi-card" }, [
-          el("span", { class: "kpi-label", text: "Stack & Wrapper Signal" }),
-          el("div", { class: "kpi-value-row" }, [
-            el("span", { class: "kpi-value", text: `${arch.substance_score}/100` }),
-          ]),
-          el("span", {
-            class: "kpi-sub",
-            text: `${classLabel} · ${hype.stars_per_active_contributor ? `${hype.stars_per_active_contributor_is_upper_bound ? "<= " : ""}${fmtInt(Math.round(hype.stars_per_active_contributor))} stars/dev` : "N/A"}`,
+            text: `${classLabel} · ${hypeLabel}`,
           }),
         ]),
       ])
     );
 
-    // 4. Tech Stack & Velocity Modular 2-Column Row
+    // 4. Tech Stack & Team/Velocity 2-Column Row
     const langEntries = Object.entries(arch.languages_pct || {}).filter(([, pct]) => pct >= 0.5);
-    const displayLangs = langEntries.length ? langEntries.slice(0, 6) : Object.entries(arch.languages_pct || {}).slice(0, 4);
+    const displayLangs = langEntries.length
+      ? langEntries.slice(0, 6)
+      : Object.entries(arch.languages_pct || {}).slice(0, 4);
 
     const stackCardChildren = [
       el("div", { class: "card-header" }, [
-        el("h3", { class: "card-title", text: "Tech Stack & Dependencies" }),
+        el("h3", { class: "card-title", text: "What It's Built On" }),
         el("span", {
           class: "card-kicker",
-          text: `${(arch.total_language_bytes / 1_000_000).toFixed(2)} MB code`,
+          text: `Codebase · ${(arch.total_language_bytes / 1_000_000).toFixed(2)} MB`,
         }),
       ]),
     ];
@@ -658,44 +879,87 @@
       );
     }
 
-    if (arch.systems_infra_dependencies?.length) {
+    const capGroups = groupCapabilities(arch);
+    if (capGroups.length) {
       stackCardChildren.push(
-        el("div", { class: "dep-group" }, [
-          el("span", { class: "dep-group-label", text: "Core Systems & Runtime Dependencies" }),
-          el(
-            "div",
-            { class: "tag-cloud" },
-            arch.systems_infra_dependencies
-              .slice(0, 12)
-              .map((d) => el("span", { class: "dep-chip dep-chip-infra", text: d }))
-          ),
-        ])
-      );
-    }
-
-    if (arch.llm_sdk_dependencies?.length) {
-      stackCardChildren.push(
-        el("div", { class: "dep-group" }, [
-          el("span", { class: "dep-group-label", text: "Upstream LLM Provider SDKs" }),
-          el(
-            "div",
-            { class: "tag-cloud" },
-            arch.llm_sdk_dependencies
-              .slice(0, 10)
-              .map((d) => el("span", { class: "dep-chip dep-chip-llm", text: d }))
-          ),
-        ])
+        el(
+          "div",
+          { class: "capability-list" },
+          capGroups.map((g) =>
+            el("div", { class: "capability-row" }, [
+              el("span", { class: "capability-title", text: g.title }),
+              ...g.items.map((dep) => el("span", { class: g.chipCls, text: dep })),
+              g.extra > 0
+                ? el("span", { class: "dep-chip", text: `+${g.extra} more` })
+                : null,
+            ])
+          )
+        )
       );
     }
 
     if (arch.manifests_parsed?.length) {
       stackCardChildren.push(
-        el("div", { class: "dep-group" }, [
-          el("span", { class: "dep-group-label", text: "Manifests Inspected" }),
+        el("details", { class: "inline-disclosure" }, [
+          el("summary", {
+            class: "inline-disclosure-summary",
+            text: `Inspect ${arch.manifests_parsed.length} parsed manifest file(s)`,
+          }),
+          el("div", { class: "inline-disclosure-body tag-cloud" }, [
+            ...arch.manifests_parsed.map((m) => el("span", { class: "dep-chip", text: m.path })),
+          ]),
+        ])
+      );
+    }
+
+    // Contributor concentration visual bar inside Velocity & Team Health card
+    const velocityCardChildren = [
+      el("div", { class: "card-header" }, [
+        el("h3", { class: "card-title", text: "Team & Delivery Health" }),
+        el("span", { class: "card-kicker", text: "Stage 1 Verified" }),
+      ]),
+    ];
+
+    if (bf.top_contributors?.length) {
+      const c1 = bf.top_contributors[0];
+      const c2 = bf.top_contributors[1];
+      const share1 = Math.round((c1.share || 0) * 100);
+      const share2 = c2 ? Math.round((c2.share || 0) * 100) : 0;
+      const rest = Math.max(0, 100 - share1 - share2);
+      const segments = [
+        { label: `@${c1.login} (${share1}%)`, pct: share1, color: CONTRIB_COLORS[0] },
+      ];
+      if (c2 && share2 > 0) {
+        segments.push({ label: `@${c2.login} (${share2}%)`, pct: share2, color: CONTRIB_COLORS[1] });
+      }
+      if (rest > 0) {
+        segments.push({ label: `Rest of team (${rest}%)`, pct: rest, color: CONTRIB_COLORS[2] });
+      }
+      velocityCardChildren.push(
+        el("div", { class: "contrib-block" }, [
+          el("div", { class: "contrib-header" }, [
+            el("span", { class: "dep-group-label", text: "Commit Share Across Engineers" }),
+          ]),
           el(
             "div",
-            { class: "tag-cloud" },
-            arch.manifests_parsed.map((m) => el("span", { class: "dep-chip", text: m.path }))
+            { class: "contrib-bar", "aria-hidden": "true" },
+            segments.map((s) =>
+              el("div", {
+                class: "contrib-seg",
+                style: `width: ${Math.max(s.pct, 2)}%; background: ${s.color};`,
+                title: s.label,
+              })
+            )
+          ),
+          el(
+            "div",
+            { class: "contrib-legend" },
+            segments.map((s) =>
+              el("span", { class: "lang-legend-item" }, [
+                el("span", { class: "lang-dot", style: `background: ${s.color};` }),
+                s.label,
+              ])
+            )
           ),
         ])
       );
@@ -705,75 +969,72 @@
       [
         "Release Cadence",
         vel.uses_tags_fallback
-          ? `${vel.releases_sampled} tags (${vel.latest_release_tag || "none"})`
-          : `${vel.releases_90d} in 90d · ${vel.latest_release_tag || "none"}${vel.median_days_between_releases ? ` (${vel.median_days_between_releases}d median)` : ""}`,
+          ? `${vel.releases_sampled} tag(s) · latest ${vel.latest_release_tag || "none"}`
+          : vel.median_days_between_releases
+            ? `Every ~${vel.median_days_between_releases}d (${vel.latest_release_tag || "none"})`
+            : `${vel.releases_90d} in 90d (${vel.latest_release_tag || "none"})`,
       ],
       [
-        "PR Merge Velocity",
-        `${fmtPct(vel.pr_merge_rate)} merged · median ${fmtHours(vel.median_pr_merge_hours)}`,
+        "PR Review Speed",
+        `${fmtHours(vel.median_pr_merge_hours)}${speedTag(vel.median_pr_merge_hours, 24, 120)} · ${fmtPct(vel.pr_merge_rate, 0)} merged`,
       ],
       [
-        "Issue Close Velocity",
-        `${fmtPct(vel.issue_close_rate)} closed · median ${fmtHours(vel.median_issue_close_hours)}`,
+        "Issue Resolution",
+        `${fmtHours(vel.median_issue_close_hours)}${speedTag(vel.median_issue_close_hours, 72, 336)} · ${fmtPct(vel.issue_close_rate, 0)} closed`,
       ],
       [
-        "Stars / Active Dev",
+        "Stars vs. Team Size",
         hype.stars_per_active_contributor
-          ? `${hype.stars_per_active_contributor_is_upper_bound ? "<= " : ""}${hype.stars_per_active_contributor.toLocaleString("en-US")}`
-          : "N/A",
+          ? `${hype.stars_per_active_contributor_is_upper_bound ? "<= " : ""}${fmtInt(Math.round(hype.stars_per_active_contributor))} stars/dev`
+          : "No active devs (dormant)",
       ],
       [
-        "Stars / 90d Commit",
-        hype.stars_per_90d_commit
-          ? `${hype.stars_per_90d_commit_is_upper_bound ? "<= " : ""}${hype.stars_per_90d_commit.toLocaleString("en-US")}`
-          : "N/A",
-      ],
-      [
-        "Bot Commit Share",
-        `${fmtPct(bf.bot_commit_share)} (${fmtInt(bf.bot_commits_sampled)} bot commits excluded)`,
+        "Automation Noise",
+        `${fmtPct(bf.bot_commit_share, 0)} bot commits (excluded)`,
       ],
     ];
 
-    const velocityCard = el("section", { class: "editorial-card" }, [
-      el("div", { class: "card-header" }, [
-        el("h3", { class: "card-title", text: "Velocity & Hygiene Breakdown" }),
-        el("span", { class: "card-kicker", text: "Stage 1 Verified" }),
-      ]),
+    velocityCardChildren.push(
       el(
         "dl",
         { class: "metric-dl" },
         velocityRows.map(([k, v]) =>
           el("div", { class: "metric-row" }, [el("dt", { text: k }), el("dd", { text: v })])
         )
-      ),
-    ]);
+      )
+    );
 
     root.appendChild(
       el("div", { class: "card-grid-2" }, [
         el("section", { class: "editorial-card" }, stackCardChildren),
-        velocityCard,
+        el("section", { class: "editorial-card" }, velocityCardChildren),
       ])
     );
 
-    // 5. Production Failure Modes Card
+    // 5. Production Failure Modes (deduplicated: 3 crisp risk cards + collapsible raw table in AI mode)
+    const hasAiThemes = syn.mode === "gemini" && syn.production_failure_themes?.length > 0;
     const failureChildren = [
       el("div", { class: "card-header" }, [
-        el("h3", { class: "card-title", text: "Production Failure Modes" }),
+        el("h3", { class: "card-title", text: "Where It Breaks in Production" }),
         el("span", {
           class: "card-kicker",
-          text: `${ev.failure_modes?.length || 0} verified open issues`,
+          text: `${ev.failure_modes?.length || 0} verified open GitHub issues`,
         }),
       ]),
     ];
 
-    if (syn.mode === "gemini" && syn.production_failure_themes?.length) {
+    if (hasAiThemes) {
       failureChildren.push(
         el(
           "ul",
           { class: "theme-list" },
-          syn.production_failure_themes.map((t) =>
-            el("li", { class: "theme-item" }, [
-              el("p", { class: "theme-item-title", text: t.theme }),
+          syn.production_failure_themes.map((t) => {
+            const cat = inferIssueCategory(`${t.theme} ${t.impact}`);
+            return el("li", { class: "theme-item" }, [
+              el("div", { class: "theme-head-row" }, [
+                el("p", { class: "theme-item-title", text: t.theme }),
+                el("span", { class: `pill ${cat.cls}`, text: cat.label }),
+              ]),
               el("p", { class: "theme-item-impact", text: t.impact }),
               t.cited_issue_urls?.length
                 ? el(
@@ -781,80 +1042,92 @@
                     { class: "theme-citations" },
                     t.cited_issue_urls.map((u) => {
                       const num = u.replace(/\/$/, "").split("/").pop();
-                      return extLink(u, `#${num}`, "issue-link-pill");
+                      return extLink(u, `GitHub #${num}`, "issue-link-pill");
                     })
                   )
                 : null,
-            ])
-          )
+            ]);
+          })
         )
       );
     }
 
     if (ev.failure_modes?.length) {
-      failureChildren.push(
-        el(
-          "div",
-          {
-            class: "table-wrapper",
-            tabindex: "0",
-            role: "region",
-            "aria-labelledby": "failure-table-caption",
-          },
-          [
-            el("table", { class: "data-table" }, [
-              el("caption", {
-                id: "failure-table-caption",
-                text: "Verified open GitHub bug & reliability issues (exact citations)",
-              }),
-              el("thead", {}, [
-                el("tr", {}, [
-                  el("th", { scope: "col", text: "Issue" }),
-                  el("th", { scope: "col", text: "Failure / Bug Title" }),
-                  el("th", { scope: "col", text: "Reactions" }),
-                  el("th", { scope: "col", text: "Comments" }),
-                  el("th", { scope: "col", text: "Labels" }),
-                ]),
+      const issueTableEl = el(
+        "div",
+        {
+          class: "table-wrapper",
+          tabindex: "0",
+          role: "region",
+          "aria-labelledby": "failure-table-caption",
+        },
+        [
+          el("table", { class: "data-table" }, [
+            el("caption", {
+              id: "failure-table-caption",
+              text: "Verified open GitHub bug & reliability issues (exact citations)",
+            }),
+            el("thead", {}, [
+              el("tr", {}, [
+                el("th", { scope: "col", text: "Issue" }),
+                el("th", { scope: "col", text: "Failure / Bug Title" }),
+                el("th", { scope: "col", text: "Reactions" }),
+                el("th", { scope: "col", text: "Comments" }),
+                el("th", { scope: "col", text: "Labels" }),
               ]),
-              el(
-                "tbody",
-                {},
-                ev.failure_modes.slice(0, 6).map((issue) =>
-                  el("tr", {}, [
-                    el("th", { scope: "row" }, [
-                      extLink(issue.html_url, `#${issue.number}`, "issue-link-pill"),
-                    ]),
-                    el("td", { dataset: { label: "Issue" }, text: issue.title }),
-                    el("td", {
-                      class: "num-cell",
-                      dataset: { label: "Reactions" },
-                      text: fmtInt(issue.reactions_total),
-                    }),
-                    el("td", {
-                      class: "num-cell",
-                      dataset: { label: "Comments" },
-                      text: fmtInt(issue.comments),
-                    }),
-                    el(
-                      "td",
-                      { dataset: { label: "Labels" } },
-                      issue.labels?.length
-                        ? el(
-                            "div",
-                            { class: "tag-cloud" },
-                            issue.labels
-                              .slice(0, 3)
-                              .map((l) => el("span", { class: "dep-chip", text: l }))
-                          )
-                        : "—"
-                    ),
-                  ])
-                )
-              ),
             ]),
-          ]
-        )
+            el(
+              "tbody",
+              {},
+              ev.failure_modes.slice(0, 6).map((issue) =>
+                el("tr", {}, [
+                  el("th", { scope: "row" }, [
+                    extLink(issue.html_url, `#${issue.number}`, "issue-link-pill"),
+                  ]),
+                  el("td", { dataset: { label: "Issue" }, text: issue.title }),
+                  el("td", {
+                    class: "num-cell",
+                    dataset: { label: "Reactions" },
+                    text: fmtInt(issue.reactions_total),
+                  }),
+                  el("td", {
+                    class: "num-cell",
+                    dataset: { label: "Comments" },
+                    text: fmtInt(issue.comments),
+                  }),
+                  el(
+                    "td",
+                    { dataset: { label: "Labels" } },
+                    issue.labels?.length
+                      ? el(
+                          "div",
+                          { class: "tag-cloud" },
+                          issue.labels
+                            .slice(0, 3)
+                            .map((l) => el("span", { class: "dep-chip", text: l }))
+                        )
+                      : "—"
+                  ),
+                ])
+              )
+            ),
+          ]),
+        ]
       );
+
+      if (hasAiThemes) {
+        failureChildren.push(
+          el("details", { class: "inline-disclosure" }, [
+            el("summary", {
+              class: "inline-disclosure-summary",
+              text: `Inspect raw issue table (${Math.min(6, ev.failure_modes.length)} verified open issues)`,
+            }),
+            el("div", { class: "inline-disclosure-body" }, [issueTableEl]),
+          ])
+        );
+      } else {
+        failureChildren.push(issueTableEl);
+      }
     } else {
       failureChildren.push(
         el("p", {
@@ -896,7 +1169,31 @@
     ]);
     root.appendChild(renderToolbar(payload, titleNode, comp.collected_at, syn));
 
-    // Executive Comparison Banner
+    // Executive Comparison Banner + 2-Card Visual Head-to-Head Summary
+    const paceA = a.velocity.observed_commits_per_day || 0;
+    const paceB = b.velocity.observed_commits_per_day || 0;
+    const makeCompareCard = (bundle) => {
+      const score = bundle.architecture.substance_score;
+      const tone = score >= 70 ? "healthy" : score >= 45 ? "watch" : "danger";
+      const p = paceSummary(bundle.velocity);
+      return el("div", { class: "meter-card" }, [
+        el("div", { class: "meter-top" }, [
+          el("span", { class: "meter-name", text: bundle.repo.full_name }),
+          el("span", { class: "meter-stat", text: `${score}/100` }),
+        ]),
+        el("div", { class: "meter-track", "aria-hidden": "true" }, [
+          el("div", {
+            class: `meter-fill meter-fill-${tone}`,
+            style: `width: ${Math.max(4, score)}%;`,
+          }),
+        ]),
+        el("span", {
+          class: "meter-caption",
+          text: `${p.stat} · ${fmtInt(bundle.repo.stars)} stars · ${BUS_FACTOR_LABELS[bundle.bus_factor.bus_factor_risk] || bundle.bus_factor.bus_factor_risk}`,
+        }),
+      ]);
+    };
+
     const bannerChildren = [
       el("div", { class: "verdict-badges" }, [
         el("span", {
@@ -910,6 +1207,7 @@
       ]),
       el("h2", { class: "verdict-headline", text: syn.verdict_headline }),
       el("p", { class: "verdict-thesis" }, [stripSimpleMarkdownBold(syn.executive_verdict)]),
+      el("div", { class: "compare-visual-bars" }, [makeCompareCard(a), makeCompareCard(b)]),
     ];
 
     const truncA = renderTruncationCallout(a.truncation_warnings, a.repo.full_name);
@@ -919,62 +1217,85 @@
 
     root.appendChild(el("section", { class: "verdict-banner" }, bannerChildren));
 
-    // Side-by-Side Verified Metrics Table
+    // Side-by-Side Verified Metrics Table with plain-English "Edge" pills
     const fmtCommits = (ev) => {
-      const v = ev.velocity;
-      return v.commits_90d_truncated && v.observed_commit_span_days
-        ? `${fmtInt(v.commits_90d)}+ (~${v.observed_commits_per_day}/day over ${v.observed_commit_span_days.toFixed(0)}d cap)`
-        : `${fmtInt(v.commits_30d)} (30d) / ${fmtInt(v.commits_90d)} (90d)`;
+      const p = paceSummary(ev.velocity);
+      return `${p.stat} · ${ev.velocity.commits_90d_truncated ? `${fmtInt(ev.velocity.commits_90d)}+` : fmtInt(ev.velocity.commits_90d)} recent`;
     };
     const fmtBf = (ev) => {
       const bf = ev.bus_factor;
-      return `${bf.bus_factor_risk.toUpperCase()} · ${bf.active_contributors_90d}${bf.active_contributors_is_lower_bound ? "+" : ""} devs · Top-1 ${fmtPct(bf.top_1_contributor_share)} (BF50=${bf.bus_factor_50})`;
+      const lbl = BUS_FACTOR_LABELS[bf.bus_factor_risk] || bf.bus_factor_risk;
+      return `${lbl} · ${bf.active_contributors_90d}${bf.active_contributors_is_lower_bound ? "+" : ""} devs (Top-1 ${fmtPct(bf.top_1_contributor_share, 0)})`;
     };
     const fmtHype = (ev) => {
       const h = ev.hype_substance;
+      const lbl = HYPE_LABELS[h.hype_signal] || h.hype_signal;
       const sDev = h.stars_per_active_contributor
         ? `${h.stars_per_active_contributor_is_upper_bound ? "<= " : ""}${fmtInt(Math.round(h.stars_per_active_contributor))} stars/dev`
-        : "N/A";
-      return `${h.hype_signal} · ${sDev}`;
+        : "dormant";
+      return `${lbl} · ${sDev}`;
     };
 
+    const edgePace =
+      paceA > paceB * 1.3
+        ? { text: `${a.repo.name} · ${paceB > 0 ? `${(paceA / paceB).toFixed(1)}x faster` : "Active"}`, cls: "pill-healthy" }
+        : paceB > paceA * 1.3
+          ? { text: `${b.repo.name} · ${paceA > 0 ? `${(paceB / paceA).toFixed(1)}x faster` : "Active"}`, cls: "pill-healthy" }
+          : { text: "Even pace", cls: "pill-neutral" };
+
+    const prA = a.velocity.pr_merge_rate;
+    const prB = b.velocity.pr_merge_rate;
+    const edgePr =
+      typeof prA === "number" && typeof prB === "number" && Math.abs(prA - prB) >= 0.08
+        ? {
+            text: `${prA > prB ? a.repo.name : b.repo.name} · +${Math.round(Math.abs(prA - prB) * 100)}pp merged`,
+            cls: "pill-healthy",
+          }
+        : { text: "Comparable", cls: "pill-neutral" };
+
+    const issA = a.velocity.median_issue_close_hours;
+    const issB = b.velocity.median_issue_close_hours;
+    const edgeIss =
+      typeof issA === "number" && typeof issB === "number" && Math.max(issA, issB) / Math.max(0.1, Math.min(issA, issB)) >= 1.5
+        ? {
+            text: `${issA < issB ? a.repo.name : b.repo.name} · faster triage`,
+            cls: "pill-healthy",
+          }
+        : { text: "Comparable", cls: "pill-neutral" };
+
+    const edgeTeam =
+      a.bus_factor.active_contributors_90d > b.bus_factor.active_contributors_90d * 1.5
+        ? { text: `${a.repo.name} · broader team`, cls: "pill-accent" }
+        : b.bus_factor.active_contributors_90d > a.bus_factor.active_contributors_90d * 1.5
+          ? { text: `${b.repo.name} · broader team`, cls: "pill-accent" }
+          : { text: "Similar depth", cls: "pill-neutral" };
+
+    const diffScore = a.architecture.substance_score - b.architecture.substance_score;
+    const edgeArch =
+      Math.abs(diffScore) >= 5
+        ? {
+            text: `${diffScore > 0 ? a.repo.name : b.repo.name} · +${Math.abs(diffScore)} pts`,
+            cls: "pill-healthy",
+          }
+        : { text: "Parity", cls: "pill-neutral" };
+
     const compareRows = [
-      ["Stars / Forks", `${fmtInt(a.repo.stars)} / ${fmtInt(a.repo.forks)}`, `${fmtInt(b.repo.stars)} / ${fmtInt(b.repo.forks)}`],
-      ["License", a.repo.license_spdx || "Unspecified", b.repo.license_spdx || "Unspecified"],
-      ["Commit Velocity", fmtCommits(a), fmtCommits(b)],
-      [
-        "Release Cadence",
-        `${a.velocity.releases_90d} in 90d (${a.velocity.latest_release_tag || "none"})`,
-        `${b.velocity.releases_90d} in 90d (${b.velocity.latest_release_tag || "none"})`,
-      ],
-      [
-        "PR Velocity",
-        `${fmtPct(a.velocity.pr_merge_rate)} merged · ${fmtHours(a.velocity.median_pr_merge_hours)}`,
-        `${fmtPct(b.velocity.pr_merge_rate)} merged · ${fmtHours(b.velocity.median_pr_merge_hours)}`,
-      ],
-      [
-        "Issue Resolution",
-        `${fmtPct(a.velocity.issue_close_rate)} closed · ${fmtHours(a.velocity.median_issue_close_hours)}`,
-        `${fmtPct(b.velocity.issue_close_rate)} closed · ${fmtHours(b.velocity.median_issue_close_hours)}`,
-      ],
-      ["Bus Factor", fmtBf(a), fmtBf(b)],
-      [
-        "External PRs",
-        `${fmtPct(a.bus_factor.external_pr_ratio)} (${fmtPct(a.bus_factor.external_pr_merged_ratio)} merged)`,
-        `${fmtPct(b.bus_factor.external_pr_ratio)} (${fmtPct(b.bus_factor.external_pr_merged_ratio)} merged)`,
-      ],
-      ["Hype vs. Substance", fmtHype(a), fmtHype(b)],
-      [
-        "Architecture Score",
-        `${a.architecture.substance_score}/100 · ${CLASS_LABELS[a.architecture.classification] || a.architecture.classification}`,
-        `${b.architecture.substance_score}/100 · ${CLASS_LABELS[b.architecture.classification] || b.architecture.classification}`,
-      ],
+      ["Stars / Forks", `${fmtInt(a.repo.stars)} / ${fmtInt(a.repo.forks)}`, `${fmtInt(b.repo.stars)} / ${fmtInt(b.repo.forks)}`, { text: a.repo.stars >= b.repo.stars ? `${a.repo.name} more stars` : `${b.repo.name} more stars`, cls: "pill-neutral" }],
+      ["Shipping Pace", fmtCommits(a), fmtCommits(b), edgePace],
+      ["Release Cadence", `${a.velocity.releases_90d} in 90d (${a.velocity.latest_release_tag || "none"})`, `${b.velocity.releases_90d} in 90d (${b.velocity.latest_release_tag || "none"})`, { text: "Verified", cls: "pill-neutral" }],
+      ["PR Review Velocity", `${fmtPct(a.velocity.pr_merge_rate, 0)} merged · ${fmtHours(a.velocity.median_pr_merge_hours)}`, `${fmtPct(b.velocity.pr_merge_rate, 0)} merged · ${fmtHours(b.velocity.median_pr_merge_hours)}`, edgePr],
+      ["Issue Resolution", `${fmtPct(a.velocity.issue_close_rate, 0)} closed · ${fmtHours(a.velocity.median_issue_close_hours)}`, `${fmtPct(b.velocity.issue_close_rate, 0)} closed · ${fmtHours(b.velocity.median_issue_close_hours)}`, edgeIss],
+      ["Team Depth", fmtBf(a), fmtBf(b), edgeTeam],
+      ["External PRs", `${fmtPct(a.bus_factor.external_pr_ratio, 0)} (${fmtPct(a.bus_factor.external_pr_merged_ratio, 0)} merged)`, `${fmtPct(b.bus_factor.external_pr_ratio, 0)} (${fmtPct(b.bus_factor.external_pr_merged_ratio, 0)} merged)`, { text: "Community pull", cls: "pill-neutral" }],
+      ["Hype vs. Substance", fmtHype(a), fmtHype(b), { text: "Signal check", cls: "pill-neutral" }],
+      ["Tech Substance", `${a.architecture.substance_score}/100 · ${CLASS_LABELS[a.architecture.classification] || a.architecture.classification}`, `${b.architecture.substance_score}/100 · ${CLASS_LABELS[b.architecture.classification] || b.architecture.classification}`, edgeArch],
+      ["License", a.repo.license_spdx || "Unspecified", b.repo.license_spdx || "Unspecified", { text: "Open-core check", cls: "pill-neutral" }],
     ];
 
     root.appendChild(
       el("section", { class: "editorial-card editorial-card-full" }, [
         el("div", { class: "card-header" }, [
-          el("h3", { class: "card-title", text: "Verified Side-by-Side Engineering Metrics" }),
+          el("h3", { class: "card-title", text: "Verified Side-by-Side Comparison" }),
           el("span", { class: "card-kicker", text: "Stage 1 Deterministic" }),
         ]),
         el(
@@ -996,16 +1317,20 @@
                   el("th", { scope: "col", text: "Dimension" }),
                   el("th", { scope: "col", text: a.repo.full_name }),
                   el("th", { scope: "col", text: b.repo.full_name }),
+                  el("th", { scope: "col", text: "Edge" }),
                 ]),
               ]),
               el(
                 "tbody",
                 {},
-                compareRows.map(([dim, valA, valB]) =>
+                compareRows.map(([dim, valA, valB, edge]) =>
                   el("tr", {}, [
                     el("th", { scope: "row", text: dim }),
                     el("td", { dataset: { label: a.repo.full_name }, text: valA }),
                     el("td", { dataset: { label: b.repo.full_name }, text: valB }),
+                    el("td", { class: "edge-cell", dataset: { label: "Edge" } }, [
+                      el("span", { class: `pill ${edge.cls}`, text: edge.text }),
+                    ]),
                   ])
                 )
               ),
