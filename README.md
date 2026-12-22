@@ -1,6 +1,8 @@
 # `repo-diligence`
 
-**Deterministic + Agentic GitHub Technical Due Diligence CLI & Reusable AI Agent Skill**
+**Deterministic + Agentic GitHub Technical Due Diligence CLI, Web App & Reusable AI Agent Skill**
+
+> **Live Web App:** https://repo-diligence.onrender.com *(instant pre-computed red-flag & green-flag briefs + live GitHub audits; free-tier instance may take ~30s to wake on first load)*
 
 `repo-diligence` automates the code-first half of *"run the repo, break the product, then tell us in one page if it's real."* Pass any GitHub repository (or two competing repositories) and get a **1-page Investor Technical Diligence Brief** built on a strict **2-stage architecture: deterministic API verification first, grounded LLM synthesis second** — zero hallucinated stats, zero hidden pagination caps.
 
