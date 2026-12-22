@@ -8,9 +8,7 @@
 
 > [!WARNING]
 > **Partial Data / API Truncation Warning:** Some endpoints hit pagination caps or API limits. Affected numbers below are verified lower bounds / recent slices, never treated as complete history:
-> - `commits_90d` (pagination_cap): Pagination cap reached at 5/5 page(s) of ~32 total pages (500 items fetched). Affected metrics represent a lower bound / recent slice; re-run with higher --max-pages (and GITHUB_TOKEN) for fuller history.
-> - `pull_requests` (pagination_cap): Pagination cap reached at 5/5 page(s) of ~154 total pages (500 items fetched). Affected metrics represent a lower bound / recent slice; re-run with higher --max-pages (and GITHUB_TOKEN) for fuller history.
-> - `issues` (pagination_cap): Pagination cap reached at 5/5 page(s) (more pages exist) (500 items fetched). Affected metrics represent a lower bound / recent slice; re-run with higher --max-pages (and GITHUB_TOKEN) for fuller history.
+> - `commits_90d` (pagination_cap): Fetched 500 items across 5/5 page(s) of ~32 total pages. Affected metrics represent a verified recent-slice lower bound rather than the full 90-day window.
 
 ## 1. Executive Verdict
 

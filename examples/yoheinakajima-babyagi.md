@@ -4,11 +4,6 @@
 **Snapshot:** 22,367 stars · 2,833 forks · 29 open issues · License: `Unspecified` · Collected: `2026-12-22 14:50 UTC`  
 **Synthesis Mode:** Gemini (`gemini-3.5-flash-lite`)
 
-> [!WARNING]
-> **Partial Data / API Truncation Warning:** Some endpoints hit pagination caps or API limits. Affected numbers below are verified lower bounds / recent slices, never treated as complete history:
-> - `pull_requests` (pagination_cap): Pagination cap reached at 2/2 page(s) of ~3 total pages (200 items fetched). Affected metrics represent a lower bound / recent slice; re-run with higher --max-pages (and GITHUB_TOKEN) for fuller history.
-> - `issues` (pagination_cap): Pagination cap reached at 2/2 page(s) (more pages exist) (200 items fetched). Affected metrics represent a lower bound / recent slice; re-run with higher --max-pages (and GITHUB_TOKEN) for fuller history.
-
 ## 1. Executive Verdict
 
 **Dormant Viral Prototype with Zero Active Maintainers and No Production Guardrails**

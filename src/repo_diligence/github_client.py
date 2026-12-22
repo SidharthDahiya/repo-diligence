@@ -355,10 +355,9 @@ class GitHubClient:
                 estimated_total_pages=est_pages,
                 reason="pagination_cap",
                 message=(
-                    f"Pagination cap reached at {pages_fetched}/{max_pages} "
-                    f"page(s){est_clause} ({len(items)} items fetched). Affected metrics "
-                    f"represent a lower bound / recent slice; re-run with higher "
-                    f"--max-pages (and GITHUB_TOKEN) for fuller history."
+                    f"Fetched {len(items)} items across {pages_fetched}/{max_pages} "
+                    f"page(s){est_clause}. Affected metrics represent a verified recent-slice "
+                    f"lower bound rather than the full 90-day window."
                 ),
             )
             return items, warning
@@ -556,7 +555,8 @@ class GitHubClient:
         if commit_warn:
             truncation_warnings.append(commit_warn)
 
-        # 5. Recent Pull Requests (for merge rate, time-to-merge, and external PR ratio).
+        # 5. Recent Pull Requests (bounded recent sample for current merge rate, median time,
+        # and external PR ratio — only emit warnings if rate-limited or errored).
         secondary_max_pages = max(1, min(max_pages, 2)) if max_pages <= 3 else max_pages
         pulls, pr_warn = self.get_paginated(
             f"/repos/{owner}/{repo}/pulls",
@@ -564,17 +564,18 @@ class GitHubClient:
             params={"state": "all", "sort": "updated", "direction": "desc", "per_page": 100},
             max_pages=secondary_max_pages,
         )
-        if pr_warn:
+        if pr_warn and pr_warn.reason != "pagination_cap":
             truncation_warnings.append(pr_warn)
 
-        # 6. Recent Issues (for issue close rate and median time-to-close; PRs filtered downstream).
+        # 6. Recent Issues (bounded recent sample for current issue close velocity — only emit
+        # warnings if rate-limited or errored).
         issues, issue_warn = self.get_paginated(
             f"/repos/{owner}/{repo}/issues",
             endpoint_name="issues",
             params={"state": "all", "sort": "updated", "direction": "desc", "per_page": 100},
             max_pages=secondary_max_pages,
         )
-        if issue_warn:
+        if issue_warn and issue_warn.reason != "pagination_cap":
             truncation_warnings.append(issue_warn)
 
         # 7. High-engagement open bug issues (query `labels=bug` first so top-commented PRs

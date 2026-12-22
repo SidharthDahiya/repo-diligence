@@ -371,22 +371,33 @@
 
   function renderTruncationCallout(warnings, labelPrefix = "") {
     if (!warnings || warnings.length === 0) return null;
-    const title = labelPrefix
-      ? `Partial Data / API Truncation Warning (${labelPrefix})`
-      : "Partial Data / API Truncation Warning";
-    return el("div", { class: "truncation-callout", role: "note" }, [
-      el("p", { class: "truncation-title", text: `! ${title}` }),
-      el(
-        "ul",
-        { class: "truncation-list" },
-        warnings.map((w) =>
-          el("li", {}, [
-            el("code", { text: w.endpoint }),
-            ` (${w.reason}): ${w.message}`,
-          ])
-        )
-      ),
-    ]);
+    const isHardError = warnings.some(
+      (w) => w.reason === "rate_limited" || w.reason === "endpoint_error"
+    );
+    const baseTitle = isHardError
+      ? "Partial Data / API Error Warning"
+      : "Bounded API Window (High-Velocity Lower Bound)";
+    const title = labelPrefix ? `${baseTitle} — ${labelPrefix}` : baseTitle;
+    return el(
+      "div",
+      {
+        class: `truncation-callout${isHardError ? " truncation-callout-error" : ""}`,
+        role: "note",
+      },
+      [
+        el("p", { class: "truncation-title", text: title }),
+        el(
+          "ul",
+          { class: "truncation-list" },
+          warnings.map((w) =>
+            el("li", {}, [
+              el("code", { text: w.endpoint }),
+              `: ${w.message}`,
+            ])
+          )
+        ),
+      ]
+    );
   }
 
   function renderToolbar(payload, titleNode, timestampIso, synthesis) {
