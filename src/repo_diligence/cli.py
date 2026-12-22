@@ -219,5 +219,35 @@ def compare(
     _write_output(markdown, out)
 
 
+@app.command()
+def serve(
+    host: str = typer.Option(
+        "127.0.0.1",
+        "--host",
+        help="Host interface to bind the editorial web UI.",
+    ),
+    port: int = typer.Option(
+        8000,
+        "--port",
+        "-p",
+        min=1,
+        max=65535,
+        help="Port for the local FastAPI server.",
+    ),
+    reload: bool = typer.Option(
+        False,
+        "--reload",
+        help="Enable auto-reload for local UI development.",
+    ),
+) -> None:
+    """Launch the thin editorial web UI (`http://127.0.0.1:8000`)."""
+    import uvicorn
+
+    stderr_console.print(
+        f"[cyan]Repo Diligence Web UI:[/cyan] Serving at [bold]http://{host}:{port}[/bold]"
+    )
+    uvicorn.run("repo_diligence.web:app", host=host, port=port, reload=reload)
+
+
 if __name__ == "__main__":
     app()

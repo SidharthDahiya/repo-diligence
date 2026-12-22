@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Repo Diligence — Technical Due Diligence Briefs</title>
+  <meta name="description" content="Two-stage GitHub technical due diligence: deterministic API verification first, grounded AI synthesis second.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="/" class="brand" id="brand-link" aria-label="Repo Diligence home">
+        <svg class="brand-mark" width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true">
+          <rect width="26" height="26" rx="7" fill="#1A73E8"/>
+          <path d="M8.5 7.5V15.5C8.5 17.1569 9.84315 18.5 11.5 18.5H17.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="8.5" cy="7.5" r="2.2" fill="#FFFFFF"/>
+          <circle cx="17.5" cy="18.5" r="2.2" fill="#FFFFFF"/>
+          <circle cx="17.5" cy="9.5" r="2.2" stroke="#FFFFFF" stroke-width="2"/>
+          <path d="M8.5 12.5H14.5C16.1569 12.5 17.5 11.1569 17.5 9.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span class="brand-name">Repo Diligence</span>
+      </a>
+
+      <nav class="mode-toggle" role="tablist" aria-label="Audit mode">
+        <button
+          type="button"
+          role="tab"
+          id="tab-analyze"
+          class="mode-tab is-active"
+          aria-selected="true"
+          data-mode="single"
+        >
+          Analyze Repo
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-compare"
+          class="mode-tab"
+          aria-selected="false"
+          data-mode="compare"
+        >
+          Compare Two Repos
+        </button>
+      </nav>
+
+      <a
+        href="https://github.com/SidharthDahiya/repo-diligence"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="header-github-link"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.94c-3.2.69-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.07.78 2.15v3.19c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+        </svg>
+        <span>GitHub</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="main-content" class="page-main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-inner">
+        <p class="hero-eyebrow">Two-Stage Technical Diligence &middot; Zero Hallucinated Stats</p>
+        <h1 id="hero-title" class="hero-title">Run the repo. Verify if it’s real.</h1>
+        <p class="hero-subtitle">
+          Deterministic GitHub API verification first, optional grounded AI synthesis second &mdash;
+          distilled into a 1-page investor technical brief.
+        </p>
+
+        <form id="audit-form" class="audit-form" novalidate>
+          <!-- Single Repo Input Pill -->
+          <div id="single-input-group" class="input-pill-shell">
+            <div class="input-field-wrap">
+              <label for="repo-input" class="visually-hidden">GitHub repository (owner/repo or URL)</label>
+              <input
+                id="repo-input"
+                name="repo"
+                type="text"
+                class="pill-input"
+                placeholder="owner/repo or https://github.com/owner/repo"
+                autocomplete="off"
+                spellcheck="false"
+                required
+                pattern="^(https?://(www\.)?github\.com/)?[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/.*)?$"
+                data-error="repo-input-error"
+              >
+            </div>
+            <button type="submit" id="run-single-btn" class="btn-primary">
+              <span class="btn-label">Run Audit</span>
+            </button>
+          </div>
+          <div id="repo-input-error" class="field-error" role="alert">
+            Error: Enter a valid GitHub repository such as <code>langfuse/langfuse</code> or a full GitHub URL.
+          </div>
+
+          <!-- Compare Two Repos Input Pill -->
+          <div id="compare-input-group" class="input-pill-shell input-pill-compare" hidden>
+            <div class="input-field-wrap">
+              <label for="repo-a-input" class="visually-hidden">First GitHub repository</label>
+              <input
+                id="repo-a-input"
+                name="repo_a"
+                type="text"
+                class="pill-input"
+                placeholder="First repo (e.g. pydantic/pydantic-ai)"
+                autocomplete="off"
+                spellcheck="false"
+                pattern="^(https?://(www\.)?github\.com/)?[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/.*)?$"
+                data-error="compare-input-error"
+              >
+            </div>
+            <span class="vs-badge" aria-hidden="true">vs</span>
+            <div class="input-field-wrap">
+              <label for="repo-b-input" class="visually-hidden">Second GitHub repository</label>
+              <input
+                id="repo-b-input"
+                name="repo_b"
+                type="text"
+                class="pill-input"
+                placeholder="Second repo (e.g. crewAIInc/crewAI)"
+                autocomplete="off"
+                spellcheck="false"
+                pattern="^(https?://(www\.)?github\.com/)?[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/.*)?$"
+                data-error="compare-input-error"
+              >
+            </div>
+            <button type="submit" id="run-compare-btn" class="btn-primary">
+              <span class="btn-label">Run Audit</span>
+            </button>
+          </div>
+          <div id="compare-input-error" class="field-error" role="alert">
+            Error: Enter two valid GitHub repositories (for example <code>pydantic/pydantic-ai</code> and <code>crewAIInc/crewAI</code>).
+          </div>
+
+          <!-- Collapsible BYOK Gemini Disclosure (never stored or logged) -->
+          <details class="byok-disclosure" id="byok-disclosure">
+            <summary class="byok-summary">
+              <span>Bring Your Own Gemini API Key (optional live AI synthesis)</span>
+            </summary>
+            <div class="byok-body">
+              <div class="byok-grid">
+                <div class="byok-field">
+                  <label for="gemini-key-input" class="byok-label">Gemini API Key (optional)</label>
+                  <input
+                    id="gemini-key-input"
+                    name="gemini_api_key"
+                    type="password"
+                    class="text-input"
+                    placeholder="AIza... or leave blank for deterministic Stage 1 brief"
+                    autocomplete="off"
+                    spellcheck="false"
+                  >
+                </div>
+                <div class="byok-field byok-field-narrow">
+                  <label for="max-pages-select" class="byok-label">API History Depth</label>
+                  <select id="max-pages-select" name="max_pages" class="text-input">
+                    <option value="3" selected>Standard (3 pages / 300 items)</option>
+                    <option value="5">Deeper (5 pages / 500 items)</option>
+                  </select>
+                </div>
+              </div>
+              <p class="byok-note">
+                Live queries run deterministic GitHub Stage 1 analysis by default so public hosting never consumes server AI quota. If supplied, your Gemini key is sent only for this request and is never stored or logged.
+              </p>
+            </div>
+          </details>
+        </form>
+
+        <!-- Pre-loaded Example Chips -->
+        <div class="examples-strip" aria-label="Pre-computed live sample briefs">
+          <span class="examples-label">Instant pre-computed briefs:</span>
+          <div id="example-chips" class="example-chips" role="group" aria-label="Sample repositories">
+            <span class="chip-loading">Loading samples&hellip;</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Status / Error Banner -->
+    <div class="report-container">
+      <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden></div>
+
+      <!-- Loading Skeleton -->
+      <section id="loading-panel" class="loading-panel" aria-label="Running audit" hidden>
+        <div class="loading-header">
+          <span class="spinner" aria-hidden="true"></span>
+          <div>
+            <p class="loading-title" id="loading-title">Collecting live GitHub telemetry&hellip;</p>
+            <p class="loading-subtitle" id="loading-subtitle">
+              Verifying commits, releases, PRs, dependency manifests, and high-engagement bug issues.
+            </p>
+          </div>
+        </div>
+        <div class="skeleton-kpis" aria-hidden="true">
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+          <div class="skeleton-card"></div>
+        </div>
+      </section>
+
+      <!-- Rendered 1-Page Editorial Brief Root -->
+      <article id="report-root" class="report-root" aria-live="polite"></article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p>
+        <strong>Repo Diligence</strong> &middot; Stage 1 engineering metrics are computed strictly from GitHub REST API responses and never generated by an LLM.
+      </p>
+      <p class="footer-cli">
+        CLI &amp; Agent Skill: <code>repo-diligence analyze owner/repo --no-llm</code>
+      </p>
+    </div>
+  </footer>
+
+  <div id="aria-announcer" class="visually-hidden" aria-live="polite"></div>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

@@ -75,6 +75,29 @@ export GEMINI_API_KEY="AIza..."      # Optional: enables grounded Gemini Stage 2
 repo-diligence analyze pydantic/pydantic-ai --max-pages 6 --out brief.md --json evidence.json
 ```
 
+### Launch the Editorial Web UI (`repo-diligence serve`)
+
+Run the thin FastAPI editorial web interface locally (built directly on top of the exact same Python Stage 1 + Stage 2 engine — zero duplicated logic, zero frontend build step):
+
+```bash
+repo-diligence serve --port 8000
+# Open http://127.0.0.1:8000
+```
+
+- **Instant pre-computed examples (`GET /api/examples`):** Loads the checked-in Stage 1 + Stage 2 AI sample briefs in `<100ms` with zero API cost.
+- **API-key safe live audits (`POST /api/analyze`, `POST /api/compare`):** Public live queries run deterministic Stage 1 telemetry by default (using an optional read-only server `GITHUB_TOKEN`), plus a collapsible **Bring Your Own Gemini API Key** field (never stored or logged) for optional live Stage 2 AI synthesis.
+- **One-click exports:** Copy the full Markdown brief or download the verified Pydantic `evidence.json`.
+
+### Free Cloud Deployment (Render / Hugging Face Spaces / Docker)
+
+- **Render (1-click Blueprint via [`render.yaml`](./render.yaml)):** Connect your GitHub repo on Render as a Blueprint (`Docker` runtime, free plan, health check `/api/health`) and optionally set a read-only `GITHUB_TOKEN` environment variable for 5,000 req/hr GitHub quota.
+- **Hugging Face Spaces (Docker SDK):** Create a Docker Space, point to this repo's [`Dockerfile`](./Dockerfile), set `app_port: 7860` in the Space README frontmatter (`PORT=7860` is honored automatically), and optionally add a read-only `GITHUB_TOKEN` Space secret.
+- **Local Docker:**
+  ```bash
+  docker build -t repo-diligence .
+  docker run -p 8000:8000 -e GITHUB_TOKEN="$GITHUB_TOKEN" repo-diligence
+  ```
+
 ### Use as a Reusable AI Agent Skill
 
 Drop [`SKILL.md`](./SKILL.md) into your coding agent's skills directory (e.g. `.agents/skills/repo-diligence/SKILL.md`) so autonomous agents can run structured technical diligence with hard grounding guardrails.

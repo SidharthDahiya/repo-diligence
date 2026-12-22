@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: repo-diligence
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: REPO_DILIGENCE_EXAMPLES_DIR
+        value: /app/examples
