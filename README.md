@@ -2,7 +2,7 @@
 
 **Deterministic + Agentic GitHub Technical Due Diligence CLI, Web App & Reusable AI Agent Skill**
 
-> **Live Web App:** https://repo-diligence.onrender.com *(instant pre-computed red-flag & green-flag briefs + live GitHub audits; free-tier instance may take ~30s to wake on first load)*
+> **Live Web App:** https://repo-diligence-574075533538.asia-south1.run.app *(instant pre-computed red-flag & green-flag briefs + live GitHub audits & head-to-head comparisons)*
 
 `repo-diligence` automates the code-first half of *"run the repo, break the product, then tell us in one page if it's real."* Pass any GitHub repository (or two competing repositories) and get a **1-page Investor Technical Diligence Brief** built on a strict **2-stage architecture: deterministic API verification first, grounded LLM synthesis second** — zero hallucinated stats, zero hidden pagination caps.
 
@@ -90,8 +90,12 @@ repo-diligence serve --port 8000
 - **API-key safe live audits (`POST /api/analyze`, `POST /api/compare`):** Public live queries run deterministic Stage 1 telemetry by default (using an optional read-only server `GITHUB_TOKEN`), plus a collapsible **Bring Your Own Gemini API Key** field (never stored or logged) for optional live Stage 2 AI synthesis.
 - **One-click exports:** Copy the full Markdown brief or download the verified Pydantic `evidence.json`.
 
-### Free Cloud Deployment (Render / Hugging Face Spaces / Docker)
+### Free Cloud Deployment (Cloud Run / Render / Hugging Face Spaces / Docker)
 
+- **Google Cloud Run (fast cold starts, Tier 1 Always-Free eligible):**
+  ```bash
+  gcloud run deploy repo-diligence --source . --region asia-south1 --allow-unauthenticated --min-instances 0 --max-instances 2 --memory 512Mi
+  ```
 - **Render (1-click Blueprint via [`render.yaml`](./render.yaml)):** Connect your GitHub repo on Render as a Blueprint (`Docker` runtime, free plan, health check `/api/health`) and optionally set a read-only `GITHUB_TOKEN` environment variable for 5,000 req/hr GitHub quota.
 - **Hugging Face Spaces (Docker SDK):** Create a Docker Space, point to this repo's [`Dockerfile`](./Dockerfile), set `app_port: 7860` in the Space README frontmatter (`PORT=7860` is honored automatically), and optionally add a read-only `GITHUB_TOKEN` Space secret.
 - **Local Docker:**
